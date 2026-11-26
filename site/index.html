@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Painel semanal para consultores acompanharem a rotina de cada conta e as consultorias, no estilo da marca Monvatti.">
+<link rel="icon" href="brand/simbolo-azul.png">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+.demo-note{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;padding:14px 16px 28px;font:400 13px/1.5 "Inter",Arial,system-ui,sans-serif;color:var(--muted,#6B6B70)}
+.demo-note button{font:500 13px "Inter",Arial,system-ui,sans-serif;color:var(--blue-text,#1735F5);background:none;border:1px solid var(--line-strong,#CFCFD4);border-radius:6px;padding:6px 12px;cursor:pointer}
+.demo-note button:hover{border-color:currentColor}
+.demo-note button:focus-visible{outline:2px solid var(--blue,#1735F5);outline-offset:2px}
+</style>
+<script src="local-db.js"></script><title>Rotina de Contas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap">
+<style>
+/* Layout: faixa carvão com a marca e o placar da semana (padrão do símbolo ao fundo) → quadro branco que vai ficando azul conforme as tarefas são feitas.
+   Proporção do manual: branco/cinza 60%, carvão 25%, azul 15%. Vermelho só para conta em branco e reunião não marcada. */
+:root{
+  --blue:#1735F5; --blue-900:#0F26C2; --blue-500:#5C72F8; --blue-300:#A2AFFB; --mist:#E8EBFE;
+  --ink:#242226; --muted:#6B6B70; --danger:#C8241F; --danger-soft:#FCEBEA;
+  --bg:#F3F3F4; --surface:#FFFFFF; --line:#E3E3E6; --line-strong:#CFCFD4;
+  --fg:#242226; --row-hover:#F7F8FE;
+  --band:#242226; --band-fg:#FFFFFF; --band-muted:rgb(255 255 255 / .7); --band-line:rgb(255 255 255 / .14);
+  --blue-text:#1735F5; --na-bg:#E8EBFE; --na-fg:#0F26C2;
+  --f-display:"Poppins", Arial, system-ui, sans-serif;
+  --f-body:"Inter", Arial, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1A191C; --surface:#232125; --line:#36343A; --line-strong:#4A4850; --fg:#EDEDEF; --muted:#A6A6AC;
+  --row-hover:#2A2934; --band:#141315; --blue-text:#A2AFFB; --mist:#262B4D; --na-bg:#262B4D; --na-fg:#C3CBFD;
+  --danger:#F0857F; --danger-soft:#3A2121;
+  color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#1A191C; --surface:#232125; --line:#36343A; --line-strong:#4A4850; --fg:#EDEDEF; --muted:#A6A6AC;
+  --row-hover:#2A2934; --band:#141315; --blue-text:#A2AFFB; --mist:#262B4D; --na-bg:#262B4D; --na-fg:#C3CBFD;
+  --danger:#F0857F; --danger-soft:#3A2121;
+  color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.02em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+::selection{background:var(--blue);color:#fff}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* ---------- faixa carvão ---------- */
+.band{background:var(--band);color:var(--band-fg);position:relative;overflow:hidden;margin-top:calc(-1 * env(safe-area-inset-top, 0px));padding-top:env(safe-area-inset-top, 0px)}
+.band::before{content:"";position:absolute;inset:0;background-color:var(--blue-300);-webkit-mask:url("brand/padrao.png") 0 0 / 150px auto repeat;mask:url("brand/padrao.png") 0 0 / 150px auto repeat;opacity:.09;pointer-events:none}
+.band .wrap{position:relative;display:flex;flex-direction:column;gap:28px;padding-block:18px 26px}
+.bar-top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.bar-top .logo{width:148px;height:auto;display:block}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{border:0;background:transparent;color:var(--band-muted);font-weight:500;padding:8px 14px;border-radius:6px}
+.tabs button:hover{color:#fff;background:rgb(255 255 255 / .07)}
+.tabs button[aria-selected="true"]{color:#fff;background:rgb(255 255 255 / .12)}
+.tabs button:focus-visible{outline-color:#fff}
+
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
+.score .wk{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wk-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.score h1{font-size:clamp(2rem, 1.4rem + 2.4vw, 3.1rem);font-weight:700;line-height:1.05;letter-spacing:-.035em}
+.score .rng{color:var(--band-muted);font-size:1rem}
+.wk-nav{display:flex;gap:6px}
+.wk-nav button{width:34px;height:34px;border-radius:6px;border:1px solid var(--band-line);background:transparent;color:#fff;font-size:17px;line-height:1}
+.wk-nav button:hover{background:rgb(255 255 255 / .08)}
+.wk-nav .today{width:auto;padding:0 12px;font-size:.85rem;font-weight:500}
+.wk-nav button:focus-visible{outline-color:#fff}
+.sentence{margin:8px 0 0;color:var(--band-muted);font-size:.98rem;max-width:62ch}
+.sentence b{color:#fff;font-weight:600}
+.sentence .alert{color:#FFB4B0;font-weight:600}
+.meter{display:flex;flex-direction:column;gap:10px;align-items:flex-end;min-width:0}
+.meter .pct{font-family:var(--f-display);font-weight:700;font-size:clamp(2.6rem, 1.8rem + 3vw, 4rem);line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.meter .pct small{font-size:.4em;font-weight:500;color:var(--band-muted);letter-spacing:0;margin-left:6px}
+.strip{display:flex;gap:8px;align-items:flex-end}
+.strip button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.strip .jar{width:26px;height:34px;border-radius:5px;background:rgb(255 255 255 / .1);position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px var(--band-line)}
+.strip .jar i{position:absolute;left:0;right:0;bottom:0;background:var(--blue-300)}
+.strip .jar.full i{background:#fff}
+.strip .jar.gap{box-shadow:inset 0 0 0 1.5px #FFB4B0}
+.strip .w{font-size:.72rem;color:var(--band-muted);font-variant-numeric:tabular-nums}
+.strip button.cur .jar{box-shadow:inset 0 0 0 2px #fff}
+.strip button.cur .w{color:#fff;font-weight:600}
+.strip button:focus-visible .jar{outline:2px solid #fff;outline-offset:2px}
+.page-title h1{font-size:clamp(1.8rem, 1.3rem + 2vw, 2.6rem);font-weight:700;letter-spacing:-.03em}
+.page-title p{margin:6px 0 0;color:var(--band-muted);max-width:60ch}
+
+/* ---------- conteúdo ---------- */
+.main{padding-block:26px 80px;display:flex;flex-direction:column;gap:30px}
+.banner{background:var(--danger-soft);color:var(--danger);padding:10px 14px;border-radius:8px;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;border-radius:6px;border:0;font-weight:500;background:transparent;color:var(--blue-text);box-shadow:inset 0 0 0 1px currentColor}
+.btn:hover{background:var(--mist)}
+.btn.primary{background:var(--blue);color:#fff;box-shadow:none}
+.btn.primary:hover{background:var(--blue-900)}
+.btn.plain{box-shadow:none;color:var(--muted)}
+.btn.plain:hover{color:var(--fg);background:var(--bg)}
+.btn.danger{color:var(--danger)}
+.btn.danger:hover{background:var(--danger-soft)}
+.btn.danger.armed{background:var(--danger);color:#fff;box-shadow:none}
+.btn.sm{min-height:32px;padding:0 12px;font-size:.86rem}
+.btn[disabled]{opacity:.45;cursor:default}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filters{display:flex;gap:2px;background:var(--surface);border-radius:8px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}
+.filters button{border:0;background:transparent;border-radius:6px;padding:6px 12px;font-weight:500;color:var(--muted)}
+.filters button:hover{color:var(--fg)}
+.filters button[aria-pressed="true"]{background:var(--ink);color:#fff}
+:root[data-theme="dark"] .filters button[aria-pressed="true"]{background:#EDEDEF;color:#232125}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .filters button[aria-pressed="true"]{background:#EDEDEF;color:#232125} }
+.filters .n{margin-left:6px;opacity:.65;font-variant-numeric:tabular-nums}
+.search{margin-left:auto;flex:0 1 260px;min-width:0;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:8px 12px}
+
+/* grupo */
+.group{display:flex;flex-direction:column;gap:12px}
+.g-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.g-toggle{all:unset;cursor:pointer;font-family:var(--f-display);font-weight:600;font-size:1.25rem;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:10px;border-radius:6px}
+.g-toggle:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.g-toggle .chev{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.g-toggle[aria-expanded="false"] .chev{transform:rotate(-45deg)}
+.g-head .cnt{color:var(--muted)}
+.g-head .how{color:var(--muted);font-size:.86rem;margin-left:auto}
+
+.board{background:var(--surface);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto}
+.sheet{border-collapse:separate;border-spacing:0;width:100%;min-width:max-content}
+.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:0;vertical-align:middle}
+.sheet tbody tr:last-child > *{border-bottom:0}
+.sheet thead th{font-weight:500;font-size:.84rem;color:var(--muted);text-align:center;padding:12px 10px 10px;line-height:1.3;vertical-align:bottom}
+.sheet thead th .of{display:block;font-size:.76rem;margin-top:3px;color:var(--muted);opacity:.85;font-variant-numeric:tabular-nums}
+.sheet thead th .of.all{color:var(--blue-text);opacity:1;font-weight:600}
+.sheet thead th.l{text-align:left}
+.sheet .name{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;min-width:240px;max-width:310px}
+.sheet .name::after{content:"";position:absolute;top:0;right:0;bottom:0;width:1px;background:var(--line)}
+.sheet thead .name{z-index:2;padding-left:18px}
+.sheet tbody tr:hover > *{background:var(--row-hover)}
+.sheet .name button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:10px 16px 10px 18px;width:100%;min-height:54px}
+.sheet .name button:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
+.sheet .name .nm{font-weight:500;white-space:normal;overflow-wrap:anywhere}
+.sheet .name button:hover .nm{color:var(--blue-text);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.sheet .name .sub{font-size:.78rem;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
+.sheet .name .sub .c{color:var(--blue-text);font-weight:500}
+.sheet .name .sub .n{display:inline-flex;align-items:center;gap:5px}
+.sheet .name .sub .n::before{content:"";width:6px;height:6px;border-radius:2px;background:var(--blue-text)}
+
+td.cell{padding:7px 6px;min-width:112px}
+.tk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;width:100%;height:38px;border-radius:6px;font-weight:500;font-size:.86rem;white-space:nowrap;padding:0 10px;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-strong);transition:background-color .12s, box-shadow .12s, color .12s}
+.tk .hov{opacity:0}
+.tk:hover{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue-text)}
+.tk:hover .hov{opacity:1}
+.tk:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tk.ok{background:var(--blue);color:#fff;box-shadow:none}
+.tk.ok:hover{background:var(--blue-900);color:#fff}
+.tk.na{background:var(--na-bg);color:var(--na-fg);box-shadow:none}
+.tk.na:hover{box-shadow:inset 0 0 0 1px var(--blue-500)}
+
+td.state{padding:0 16px;white-space:nowrap}
+.state-l{display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:.88rem}
+.state-l::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor;flex:0 0 auto}
+.state-l.ok{color:var(--blue-text)}
+.state-l.and{color:var(--fg)}
+.state-l.and::before{background:linear-gradient(90deg, var(--blue) 50%, var(--line-strong) 50%)}
+.state-l.bad{color:var(--danger)}
+.state-l.na{color:var(--muted)}
+td.prog{padding:0 18px;min-width:150px}
+.pw{display:flex;align-items:center;gap:10px}
+.line{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:flex;min-width:60px}
+.line i{display:block;height:100%}
+.line i.ok{background:var(--blue)} .line i.na{background:var(--blue-300)} .line i.bad{background:var(--danger)} .line i.and{background:var(--muted)}
+.pw span{font-size:.82rem;color:var(--muted);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+td.extras{padding:6px 12px;min-width:200px}
+.xk{all:unset;cursor:pointer;display:inline-flex;align-items:center;border-radius:6px;padding:5px 10px;margin:3px 6px 3px 0;font-size:.82rem;font-weight:500;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-strong);white-space:nowrap}
+.xk:hover{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue-text)}
+.xk.ok{background:var(--blue);color:#fff;box-shadow:none}
+.xk.na{background:var(--na-bg);color:var(--na-fg);box-shadow:none;text-decoration:line-through}
+.xk:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+tr.foot td,tr.foot th{padding:12px 10px;background:var(--surface)}
+tr.foot th.name{padding-left:18px;font-size:.8rem;color:var(--muted);font-weight:500}
+tr.foot td.cell .line{height:4px}
+
+/* trilha da consultoria (sequência real de 4 etapas) */
+td.track{padding:8px 12px}
+.trk{display:flex;gap:3px}
+.trk button{all:unset;box-sizing:border-box;cursor:pointer;height:38px;min-width:104px;padding:0 12px;display:flex;align-items:center;justify-content:center;font-size:.84rem;font-weight:500;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-strong);white-space:nowrap}
+.trk button:first-child{border-radius:6px 0 0 6px}
+.trk button:last-child{border-radius:0 6px 6px 0}
+.trk button:hover{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue-text)}
+.trk button.on{background:var(--blue);color:#fff;box-shadow:none}
+.trk button.on:hover{background:var(--blue-900)}
+.trk button:focus-visible{outline:2px solid var(--blue);outline-offset:2px;position:relative;z-index:1}
+.trk.off button{background:var(--na-bg);color:var(--na-fg);box-shadow:none;cursor:default}
+td.next{padding:0 16px;white-space:nowrap}
+.nx{font-weight:500;font-size:.88rem}
+.nx.bad{color:var(--danger)} .nx.blue{color:var(--blue-text)} .nx.ok{color:var(--blue-text)} .nx.warn{color:var(--fg)} .nx.na{color:var(--muted)}
+.nx.ok::after{content:" ✓"}
+td.when{padding:0 12px}
+.dt{border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:7px 9px;font-size:.85rem;max-width:205px}
+.dt[disabled]{opacity:.45}
+td.sem{padding:0 14px}
+.sw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);white-space:nowrap;border-radius:6px;padding:4px 2px}
+.sw .knob{width:30px;height:18px;border-radius:9px;background:var(--line-strong);position:relative;transition:background .15s}
+.sw .knob::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-pressed="true"] .knob{background:var(--blue)}
+.sw[aria-pressed="true"] .knob::after{transform:translateX(12px)}
+.sw[aria-pressed="true"]{color:var(--fg)}
+.sw:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.empty{padding:40px 22px;display:flex;flex-direction:column;gap:12px;align-items:flex-start;background:var(--surface);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);max-width:100%}
+.empty b{color:var(--fg);font-family:var(--f-display);font-weight:600;font-size:1.1rem}
+.key{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font-size:.84rem;margin:0}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:28px;height:16px;border-radius:4px;display:inline-block}
+
+/* ---------- painel do cliente ---------- */
+.scrim{position:fixed;inset:0;background:rgb(36 34 38 / .45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--surface);z-index:41;display:flex;flex-direction:column;box-shadow:-20px 0 60px rgb(36 34 38 / .25);padding-bottom:env(safe-area-inset-bottom, 0px);padding-right:env(safe-area-inset-right, 0px)}
+.dr-head{background:var(--band);color:#fff;padding:calc(20px + env(safe-area-inset-top, 0px)) 24px 22px;display:flex;gap:14px;align-items:flex-start;position:relative;overflow:hidden}
+.dr-head::before{content:"";position:absolute;inset:0;background-color:var(--blue-300);-webkit-mask:url("brand/padrao.png") 0 0 / 150px auto repeat;mask:url("brand/padrao.png") 0 0 / 150px auto repeat;opacity:.08;pointer-events:none}
+.dr-head > *{position:relative}
+.dr-head .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dr-head .wkl{color:var(--band-muted);font-size:.86rem}
+.dr-head h2{font-size:1.45rem;font-weight:700;overflow-wrap:anywhere}
+.dr-head .facts{display:flex;gap:16px;flex-wrap:wrap;color:var(--band-muted);font-size:.86rem}
+.dr-head .facts b{color:#fff;font-weight:600}
+.dr-head .x{width:34px;height:34px;border-radius:6px;border:1px solid var(--band-line);background:transparent;color:#fff;font-size:15px}
+.dr-head .x:hover{background:rgb(255 255 255 / .08)}
+.dr-head .x:focus-visible{outline-color:#fff}
+.dr-body{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:26px}
+.dr-sec{display:flex;flex-direction:column;gap:10px}
+.dr-sec h3{font-size:1rem;font-weight:600}
+.dr-sec .info{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem}
+.dr-sec .info dt{color:var(--muted)} .dr-sec .info dd{margin:0}
+.dr-list{display:flex;flex-direction:column;gap:6px}
+.dr-row{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:12px;align-items:center}
+.dr-row .lab{font-weight:500}
+.dr-row .lab small{color:var(--muted);font-weight:400;margin-left:4px}
+.note{width:100%;min-height:130px;resize:vertical;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:8px;padding:12px 14px;font-size:.94rem;line-height:1.55}
+.note:focus{box-shadow:inset 0 0 0 2px var(--blue);outline:0}
+.msg{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:16px;font-size:.88rem;line-height:1.6;margin:0;overflow-wrap:anywhere;font-family:var(--f-body)}
+.dr-foot{padding:16px 24px;border-top:1px solid var(--line);display:flex;gap:10px}
+.dr-foot .btn.primary{flex:1;min-height:46px;font-size:.98rem}
+
+/* ---------- gestão ---------- */
+.panel{background:var(--surface);border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);padding:24px;display:flex;flex-direction:column;gap:18px}
+.panel h2{font-size:1.2rem;font-weight:600}
+.panel-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;justify-content:space-between}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form .full{grid-column:1 / -1}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:.86rem;font-weight:500}
+.field input[type="text"],.field textarea{border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:10px 12px;width:100%}
+.field input[type="text"]:focus,.field textarea:focus,.r-item input:focus,.addline input:focus,.search:focus{box-shadow:inset 0 0 0 2px var(--blue);outline:0}
+.field textarea{min-height:80px;resize:vertical}
+.check{display:flex;align-items:center;gap:10px;font-weight:500}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.hint{font-size:.82rem;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl-wrap{overflow-x:auto}
+.tbl th{text-align:left;font-size:.84rem;color:var(--muted);font-weight:500;padding:8px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .nm{font-weight:500}
+.tbl .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.kind{font-size:.84rem;font-weight:500}
+.kind.c{color:var(--blue-text)}
+.r-list{display:flex;flex-direction:column;gap:8px}
+.r-item{display:flex;gap:8px;align-items:center}
+.r-item .idx{color:var(--muted);width:20px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.r-item input{flex:1;min-width:0;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:10px 12px}
+.addline{display:flex;gap:8px}
+.addline input{flex:1;min-width:0;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:10px 12px}
+details summary{cursor:pointer;color:var(--muted);font-weight:500}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;max-width:calc(100% - 32px);z-index:70}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.overlay{position:fixed;inset:0;background:rgb(36 34 38 / .5);display:grid;place-items:center;padding:16px;z-index:60}
+.overlay .box{background:var(--surface);border-radius:8px;padding:22px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
+.overlay textarea{width:100%;min-height:220px;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:12px;font-size:.88rem}
+
+@media (max-width:820px){
+  .score{grid-template-columns:minmax(0,1fr)}
+  .meter{align-items:flex-start}
+  .form{grid-template-columns:1fr}
+  .sheet .name{min-width:170px;max-width:190px}
+  td.cell{min-width:92px}
+  .g-head .how{display:none}
+  .search{margin-left:0;flex:1 1 100%}
+}
+@media (max-width:520px){
+  .tabs{margin-left:0;width:100%}
+  .tabs button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <div class="bar-top">
+      <img class="logo" src="brand/logo-branco.png" alt="Monvatti" width="1200" height="205">
+      <nav class="tabs" role="tablist" aria-label="Seções">
+        <button role="tab" id="tab-semana" data-view="semana" aria-selected="true">Semana</button>
+        <button role="tab" id="tab-clientes" data-view="clientes" aria-selected="false">Clientes</button>
+        <button role="tab" id="tab-rotina" data-view="rotina" aria-selected="false">Rotina</button>
+      </nav>
+    </div>
+
+    <div class="score" id="hd-semana">
+      <div class="wk">
+        <div class="wk-line">
+          <h1 id="wk-num">Semana</h1>
+          <div class="wk-nav">
+            <button id="prev" aria-label="Semana anterior">‹</button>
+            <button id="next" aria-label="Próxima semana">›</button>
+            <button class="today" id="today">Voltar para hoje</button>
+          </div>
+        </div>
+        <span class="rng" id="wk-range"></span>
+        <p class="sentence" id="sentence">Carregando…</p>
+      </div>
+      <div class="meter">
+        <span class="pct" id="pct">0%<small>feito</small></span>
+        <div class="strip" id="strip" aria-label="Últimas semanas"></div>
+      </div>
+    </div>
+
+    <div class="page-title" id="hd-clientes" hidden><h1>Clientes</h1><p>Cadastre as contas que você acompanha. Cada uma vira uma linha do quadro da semana.</p></div>
+    <div class="page-title" id="hd-rotina" hidden><h1>Rotina semanal</h1><p>As tarefas que você faz toda semana em todas as contas. Cada uma vira uma coluna do quadro.</p></div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- SEMANA -->
+  <section id="v-semana" style="display:flex;flex-direction:column;gap:30px">
+    <div class="toolbar">
+      <div class="filters" id="filtros"></div>
+      <input class="search" id="busca" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
+    </div>
+
+    <div class="group">
+      <div class="g-head"><button class="g-toggle" data-grp="rotina" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Checklist da semana</button><span class="cnt" id="cnt-rot"></span><span class="how">Clique para marcar feito. Clique de novo para "não se aplica".</span></div>
+      <div id="t-rotina"><div class="empty"><b>Carregando suas contas…</b></div></div>
+    </div>
+
+    <div class="group" id="g-cons">
+      <div class="g-head"><button class="g-toggle" data-grp="cons" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Consultorias</button><span class="cnt" id="cnt-cons"></span><span class="how">Marcar a reunião, fazer, subir o relatório no CRM e dar retorno ao BPO.</span></div>
+      <div id="t-cons"></div>
+    </div>
+
+    <p class="key">
+      <span><i style="background:var(--blue)"></i>Feito</span>
+      <span><i style="background:var(--na-bg)"></i>Não se aplica</span>
+      <span><i style="box-shadow:inset 0 0 0 1px var(--line-strong)"></i>Pendente</span>
+      <span>Clique no nome do cliente para anotar o que foi feito e copiar o retorno ao BPO.</span>
+    </p>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="v-clientes" hidden style="flex-direction:column;gap:24px">
+    <div class="panel">
+      <div class="panel-head"><h2 id="form-ttl">Novo cliente</h2></div>
+      <form class="form" id="f-cli" autocomplete="off">
+        <div class="field"><label for="c-nome">Nome do cliente ou da conta</label><input type="text" id="c-nome" required placeholder="Ex.: Loja do João no Mercado Livre"></div>
+        <div class="field"><label for="c-bpo">Contato no BPO</label><input type="text" id="c-bpo" placeholder="Quem recebe o retorno"></div>
+        <div class="field full"><label class="check"><input type="checkbox" id="c-cons"> É consultoria: tem reunião, relatório no CRM e retorno ao BPO</label></div>
+        <div class="field"><label for="c-extras">Tarefas extras só deste cliente</label><textarea id="c-extras" placeholder="Uma por linha. Ex.: Conferir estoque Full"></textarea><span class="hint">Entram junto com as tarefas da rotina, que valem para todos.</span></div>
+        <div class="field"><label for="c-obs">Observações</label><textarea id="c-obs" placeholder="Marketplaces, acessos, particularidades"></textarea></div>
+        <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" type="submit" id="c-save">Cadastrar cliente</button>
+          <button class="btn plain" type="button" id="c-cancel" hidden>Cancelar edição</button>
+        </div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Clientes ativos</h2><span class="muted tnum" id="cli-count"></span></div>
+      <div class="tbl-wrap" id="cli-tbl"></div>
+      <details id="arq-wrap" hidden><summary id="arq-sum">Arquivados</summary><div class="tbl-wrap" id="arq-tbl" style="margin-top:10px"></div></details>
+    </div>
+  </section>
+
+  <!-- ROTINA -->
+  <section id="v-rotina" hidden style="flex-direction:column;gap:24px">
+    <div class="panel">
+      <div class="r-list" id="r-list"></div>
+      <form class="addline" id="f-rot" autocomplete="off">
+        <input type="text" id="r-novo" placeholder="Nova tarefa, ex.: Responder perguntas" aria-label="Nova tarefa da rotina">
+        <button class="btn primary" type="submit">Adicionar tarefa</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dr-ttl"></aside>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="overlay" class="overlay" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="ov-ttl">
+    <h3 id="ov-ttl">Retorno para o BPO</h3>
+    <p class="muted" style="margin:0">A cópia automática não funcionou aqui. O texto já está selecionado, é só usar Ctrl+C.</p>
+    <textarea id="ov-txt" readonly></textarea>
+    <div style="display:flex;justify-content:flex-end"><button class="btn" id="ov-close">Fechar</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone = o => JSON.parse(JSON.stringify(o || {}));
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESL = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const STEPS = [['marcada','Reunião marcada','Marcada'],['feita','Reunião feita','Feita'],['crm','Relatório no CRM','Relatório CRM'],['bpo','Retorno ao BPO','Retorno BPO']];
+
+function deepMerge(t, s){ for (const k in s){ const v = s[k]; if (v && typeof v === 'object' && !Array.isArray(v)){ if (!t[k] || typeof t[k] !== 'object') t[k] = {}; deepMerge(t[k], v); } else t[k] = v; } return t; }
+function mondayOf(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function weekInfo(mon){
+  const t = new Date(Date.UTC(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3));
+  const y = t.getUTCFullYear();
+  const w = Math.floor((t - Date.UTC(y, 0, 1)) / 864e5 / 7) + 1;
+  const sun = addDays(mon, 6);
+  const range = mon.getMonth() === sun.getMonth()
+    ? `${mon.getDate()} a ${sun.getDate()} de ${MESL[sun.getMonth()]}`
+    : `${mon.getDate()} de ${MESL[mon.getMonth()]} a ${sun.getDate()} de ${MESL[sun.getMonth()]}`;
+  const short = mon.getMonth() === sun.getMonth() ? `${mon.getDate()} a ${sun.getDate()}/${String(sun.getMonth()+1).padStart(2,'0')}` : `${mon.getDate()}/${String(mon.getMonth()+1).padStart(2,'0')} a ${sun.getDate()}/${String(sun.getMonth()+1).padStart(2,'0')}`;
+  const end = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate(), 23, 59, 59);
+  return { key: y + '-W' + String(w).padStart(2, '0'), num: w, year: y, range, short, end };
+}
+function slug(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40) || 'item'; }
+const DIAS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function fmtData(v){ if (!v) return ''; const d = new Date(v); if (isNaN(d)) return v; return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} às ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function fmtCurta(v){ if (!v) return ''; const d = new Date(v); if (isNaN(d)) return v; return `${DIAS[d.getDay()]}, ${String(d.getHours()).padStart(2,'0')}h${d.getMinutes() ? String(d.getMinutes()).padStart(2,'0') : ''}`; }
+
+let toastT;
+function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2800); }
+function banner(msg){ const b = $('#banner'); if (msg){ b.textContent = msg; b.hidden = false; } else b.hidden = true; }
+function erroMsg(e){
+  const c = e && e.code;
+  if (c === 'quota_exceeded') return 'O espaço do painel acabou. Arquive ou exclua clientes antigos.';
+  if (c === 'invalid_argument') return 'Você não tem permissão para alterar este painel.';
+  if (c === 'resource_exhausted') return 'Muitas alterações seguidas. Espere alguns segundos e tente de novo.';
+  return 'Não foi possível salvar. Confira a conexão e tente de novo.';
+}
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(_){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_){} }
+};
+
+/* ---------- estado ---------- */
+let db = null, canWrite = true;
+let clientes = [], rotina = [], rotinaExists = null;
+let weeks = {}, serverWeeks = new Set();
+let monday = mondayOf(new Date());
+let filtro = 'todos', busca = '';
+let loadedCli = false;
+let editId = null, openId = null;
+let chain = Promise.resolve();
+let armed = null, armedT;
+let collapsed = store.get('rc-collapsed') || {};
+
+const curInfo = () => weekInfo(monday);
+const weekData = key => weeks[key] || { checks:{}, reun:{}, notas:{} };
+const byName = (a,b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR');
+const ativosNa = info => clientes.filter(c => !c.arquivado && (!c.criado || c.criado <= info.end.toISOString())).sort(byName);
+
+function extrasDe(c){
+  const seen = new Set();
+  return (c.extras || []).map(s => String(s).trim()).filter(Boolean).map(l => {
+    let id = 'x-' + slug(l); while (seen.has(id)) id += '_'; seen.add(id);
+    return { id, label: l, extra: true };
+  });
+}
+const itensDe = c => rotina.map(i => ({ id: i.id, label: i.label })).concat(extrasDe(c));
+const reunDe = (c, w) => (w.reun || {})[c.id] || {};
+const stepOn = (r, k) => k === 'marcada' ? !!(r.marcada || r.data) : !!r[k];
+
+function statusRotina(c, w){
+  const it = itensDe(c), ch = (w.checks || {})[c.id] || {};
+  let ok = 0, na = 0; it.forEach(i => { if (ch[i.id] === 'ok') ok++; else if (ch[i.id] === 'na') na++; });
+  return { ok, na, feitos: ok + na, total: it.length };
+}
+function statusDe(c, w){
+  let { feitos, total } = statusRotina(c, w);
+  let tocou = feitos > 0, reunAberta = false;
+  if (c.consultoria){
+    const r = reunDe(c, w);
+    if (r.sem){ total++; feitos++; tocou = true; }
+    else { total += 4; STEPS.forEach(([k]) => { if (stepOn(r, k)){ feitos++; tocou = true; } }); reunAberta = !(r.feita && r.crm && r.bpo); }
+  }
+  const estado = total === 0 ? 'vazio' : feitos === total ? 'ok' : tocou ? 'and' : 'branco';
+  return { feitos, total, estado, reunAberta };
+}
+function proximaAcao(r){
+  if (r.sem) return ['na', 'Sem reunião nesta semana'];
+  if (!stepOn(r, 'marcada')) return ['bad', 'Marcar a reunião'];
+  if (!r.feita) return ['blue', r.data ? `Reunião ${fmtCurta(r.data)}` : 'Fazer a reunião'];
+  if (!r.crm) return ['warn', 'Subir o relatório no CRM'];
+  if (!r.bpo) return ['warn', 'Dar retorno ao BPO'];
+  return ['ok', 'Tudo feito'];
+}
+const ESTADO = { ok:['ok','Em dia'], and:['and','Em andamento'], branco:['bad','Em branco'], vazio:['na','Sem tarefas'] };
+const tkCls = v => v === 'ok' ? 'ok' : v === 'na' ? 'na' : '';
+const tkTxt = v => v === 'ok' ? 'Feito' : v === 'na' ? 'Não se aplica' : '<span class="hov">Marcar feito</span>';
+const tkLbl = v => v === 'ok' ? 'feito' : v === 'na' ? 'não se aplica' : 'pendente';
+function linha(parts, total){ if (!total) return '<div class="line"></div>'; return '<div class="line">' + parts.filter(p => p[1] > 0).map(([cls, n]) => `<i class="${cls}" style="width:${(n / total * 100).toFixed(2)}%"></i>`).join('') + '</div>'; }
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+
+/* ---------- escrita ---------- */
+function patchWeek(patch){
+  if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
+  const key = curInfo().key;
+  if (!weeks[key]) weeks[key] = { semana:key, checks:{}, reun:{}, notas:{} };
+  deepMerge(weeks[key], patch);
+  render();
+  const p = clone(patch);
+  chain = chain.then(async () => {
+    const ref = db.doc('semanas/' + key);
+    let existe = serverWeeks.has(key);
+    if (!existe){ const s = await ref.get(); existe = s.exists; }
+    if (existe) await ref.update(p);
+    else { await ref.set(deepMerge({ semana:key, checks:{}, reun:{}, notas:{} }, p)); serverWeeks.add(key); }
+  }).catch(e => { console.error(e); toast(erroMsg(e)); });
+}
+function cycleCheck(cid, iid){
+  const v = ((weekData(curInfo().key).checks || {})[cid] || {})[iid] || '';
+  patchWeek({ checks: { [cid]: { [iid]: v === '' ? 'ok' : v === 'ok' ? 'na' : '' } } });
+}
+function toggleStep(cid, k){
+  const r = (weekData(curInfo().key).reun || {})[cid] || {};
+  let p;
+  if (k === 'marcada'){ p = stepOn(r, 'marcada') ? { marcada:false, data:'' } : { marcada:true }; }
+  else { p = { [k]: !r[k] }; if (k === 'feita' && !r.feita) p.marcada = true; }
+  patchWeek({ reun: { [cid]: p } });
+}
+
+/* ---------- render: semana ---------- */
+function renderSemana(){
+  const info = curInfo(), w = weekData(info.key);
+  const hoje = weekInfo(mondayOf(new Date())).key;
+  $('#wk-num').textContent = `Semana ${info.num}`;
+  $('#wk-range').textContent = info.range + (info.key === hoje ? ', semana atual' : '');
+  $('#today').hidden = info.key === hoje;
+
+  const lista = ativosNa(info);
+  const st = new Map(lista.map(c => [c.id, statusDe(c, w)]));
+  let feitos = 0, total = 0, emDia = 0, branco = 0, reun = 0;
+  st.forEach(s => { feitos += s.feitos; total += s.total; if (s.estado === 'ok') emDia++; if (s.estado === 'branco') branco++; if (s.reunAberta) reun++; });
+  const pct = total ? Math.round(feitos / total * 100) : 0;
+  $('#pct').innerHTML = `${pct}%<small>feito</small>`;
+  if (!loadedCli) $('#sentence').textContent = 'Carregando suas contas…';
+  else if (!lista.length) $('#sentence').textContent = 'Nenhuma conta cadastrada ainda.';
+  else {
+    let s = `<b>${emDia} de ${lista.length}</b> ${lista.length === 1 ? 'conta está' : 'contas estão'} em dia.`;
+    if (branco) s += ` <span class="alert">${plural(branco, 'conta ainda não foi tocada', 'contas ainda não foram tocadas')}.</span>`;
+    if (reun) s += ` ${plural(reun, 'consultoria precisa', 'consultorias precisam')} ser fechada${reun === 1 ? '' : 's'}.`;
+    if (!branco && !reun && emDia === lista.length) s += ' Semana fechada.';
+    $('#sentence').innerHTML = s;
+  }
+  renderStrip();
+
+  const counts = { todos: lista.length, pend: 0, branco: 0 };
+  lista.forEach(c => { const s = st.get(c.id); if (s.estado !== 'ok') counts.pend++; if (s.estado === 'branco') counts.branco++; });
+  const F = [['todos','Todas'],['pend','Com pendência'],['branco','Em branco']];
+  $('#filtros').innerHTML = F.map(([k,l]) => `<button data-f="${k}" aria-pressed="${filtro===k}">${l}<span class="n">${counts[k]}</span></button>`).join('');
+
+  const q = busca.trim().toLowerCase();
+  const vis = lista.filter(c => {
+    const s = st.get(c.id);
+    if (filtro === 'pend' && s.estado === 'ok') return false;
+    if (filtro === 'branco' && s.estado !== 'branco') return false;
+    if (q && !String(c.nome).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const tR = $('#t-rotina'), tC = $('#t-cons');
+  ['rotina','cons'].forEach(g => document.querySelector(`[data-grp="${g}"]`).setAttribute('aria-expanded', String(!collapsed[g])));
+  $('#g-cons').hidden = false;
+  if (!loadedCli){ tR.innerHTML = `<div class="empty"><b>Carregando suas contas…</b></div>`; tC.innerHTML = ''; return; }
+  if (!lista.length){
+    tR.innerHTML = `<div class="empty"><b>Nenhum cliente cadastrado ainda</b><span>Cadastre as contas que você acompanha e cada uma vira uma linha deste quadro.</span><button class="btn primary" data-go="clientes">Cadastrar o primeiro cliente</button></div>`;
+    $('#g-cons').hidden = true; $('#cnt-rot').textContent = ''; return;
+  }
+
+  /* checklist */
+  const anyExtras = vis.some(c => extrasDe(c).length);
+  $('#cnt-rot').textContent = plural(vis.length, 'conta', 'contas');
+  if (collapsed.rotina) tR.innerHTML = '';
+  else if (!rotina.length && !anyExtras){
+    tR.innerHTML = `<div class="empty"><b>A rotina está vazia</b><span>Defina as tarefas que você faz toda semana em todas as contas.</span><button class="btn primary" data-go="rotina">Montar a rotina</button></div>`;
+  } else if (!vis.length){
+    tR.innerHTML = `<div class="empty"><b>Nenhuma conta neste filtro</b></div>`;
+  } else {
+    const col = rotina.map(i => { let ok = 0, na = 0; vis.forEach(c => { const v = ((w.checks||{})[c.id]||{})[i.id]; if (v === 'ok') ok++; else if (v === 'na') na++; }); return { ok, na }; });
+    let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Situação</th>`;
+    rotina.forEach((i, n) => { const d = col[n].ok + col[n].na; h += `<th scope="col">${esc(i.label)}<span class="of${d === vis.length ? ' all' : ''}">${d} de ${vis.length}</span></th>`; });
+    if (anyExtras) h += `<th scope="col" class="l" style="padding-left:12px">Extras do cliente</th>`;
+    h += `<th scope="col" class="l" style="padding-left:18px">Progresso</th></tr></thead><tbody>`;
+    let tOk = 0, tNa = 0, tTot = 0; const sc = { ok:0, and:0, branco:0, vazio:0 };
+    vis.forEach(c => {
+      const s = st.get(c.id), sr = statusRotina(c, w), ch = (w.checks || {})[c.id] || {};
+      tOk += sr.ok; tNa += sr.na; tTot += sr.total; sc[s.estado]++;
+      const temNota = !!((w.notas || {})[c.id] || '').trim();
+      const [ec, et] = ESTADO[s.estado];
+      const subs = [c.consultoria ? '<span class="c">Consultoria</span>' : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
+      h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao BPO"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
+      h += `<td class="state"><span class="state-l ${ec}">${et}</span></td>`;
+      rotina.forEach(i => { const v = ch[i.id] || ''; h += `<td class="cell"><button class="tk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(c.nome)}, ${esc(i.label)}: ${tkLbl(v)}">${tkTxt(v)}</button></td>`; });
+      if (anyExtras) h += `<td class="extras">` + (extrasDe(c).map(i => { const v = ch[i.id] || ''; return `<button class="xk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(i.label)}: ${tkLbl(v)}">${esc(i.label)}</button>`; }).join('') || '<span class="muted">Nenhuma</span>') + `</td>`;
+      const pr = sr.total ? Math.round(sr.feitos / sr.total * 100) : 0;
+      h += `<td class="prog"><div class="pw">${linha([['ok', sr.ok], ['na', sr.na]], sr.total)}<span>${pr}%</span></div></td></tr>`;
+    });
+    h += `<tr class="foot"><th class="name" scope="row">Total das ${vis.length} contas</th><td class="state">${linha([['ok', sc.ok], ['and', sc.and], ['bad', sc.branco]], vis.length)}</td>`;
+    col.forEach(cs => { h += `<td class="cell">${linha([['ok', cs.ok], ['na', cs.na]], vis.length)}</td>`; });
+    if (anyExtras) h += `<td></td>`;
+    h += `<td class="prog"><div class="pw">${linha([['ok', tOk], ['na', tNa]], tTot)}<span>${tTot ? Math.round((tOk + tNa) / tTot * 100) : 0}%</span></div></td></tr>`;
+    tR.innerHTML = h + `</tbody></table></div>`;
+  }
+
+  /* consultorias */
+  const cons = vis.filter(c => c.consultoria), consTodos = lista.filter(c => c.consultoria);
+  $('#cnt-cons').textContent = consTodos.length ? plural(consTodos.length, 'cliente', 'clientes') : '';
+  if (collapsed.cons) tC.innerHTML = '';
+  else if (!consTodos.length){
+    tC.innerHTML = `<div class="empty"><span>Nenhum cliente está marcado como consultoria. Marque essa opção no cadastro do cliente.</span><button class="btn" data-go="clientes">Abrir clientes</button></div>`;
+  } else if (!cons.length){
+    tC.innerHTML = `<div class="empty"><span>Nenhuma consultoria neste filtro.</span></div>`;
+  } else {
+    let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Próximo passo</th><th scope="col" class="l" style="padding-left:12px">Data da reunião</th><th scope="col" class="l" style="padding-left:12px">Etapas</th><th scope="col" class="l" style="padding-left:14px">Esta semana</th></tr></thead><tbody>`;
+    cons.forEach(c => {
+      const r = reunDe(c, w), [cls, txt] = proximaAcao(r);
+      const temNota = !!((w.notas || {})[c.id] || '').trim();
+      const subs = [c.bpo ? `<span>BPO: ${esc(c.bpo)}</span>` : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
+      h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao BPO"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
+      h += `<td class="next"><span class="nx ${cls}">${esc(txt)}</span></td>`;
+      h += `<td class="when"><input class="dt" type="datetime-local" id="dt-${esc(c.id)}" data-act="date" data-c="${esc(c.id)}" value="${esc(r.data || '')}" aria-label="Data da reunião de ${esc(c.nome)}" ${r.sem ? 'disabled' : ''}></td>`;
+      h += `<td class="track"><div class="trk${r.sem ? ' off' : ''}">` + STEPS.map(([k, l, s]) => { const on = stepOn(r, k); return `<button class="${on && !r.sem ? 'on' : ''}" data-act="step" data-c="${esc(c.id)}" data-s="${k}" aria-pressed="${on}" aria-label="${esc(c.nome)}: ${l}" ${r.sem ? 'disabled' : ''}>${s}</button>`; }).join('') + `</div></td>`;
+      h += `<td class="sem"><button class="sw" data-act="step" data-c="${esc(c.id)}" data-s="sem" aria-pressed="${!!r.sem}"><span class="knob" aria-hidden="true"></span>Sem reunião</button></td></tr>`;
+    });
+    tC.innerHTML = h + `</tbody></table></div>`;
+  }
+}
+
+function renderStrip(){
+  const atual = mondayOf(new Date()), cur = curInfo().key;
+  const out = [];
+  for (let n = 5; n >= 0; n--){
+    const mon = addDays(atual, -7 * n), info = weekInfo(mon), w = weekData(info.key);
+    let f = 0, t = 0, algumBranco = false;
+    ativosNa(info).forEach(c => { const s = statusDe(c, w); f += s.feitos; t += s.total; if (s.estado === 'branco') algumBranco = true; });
+    const pct = t ? Math.round(f / t * 100) : 0;
+    const gap = n > 0 && t && algumBranco;
+    out.push(`<button class="${info.key === cur ? 'cur' : ''}" data-wk="${mon.getTime()}" aria-label="Semana ${info.num}, ${info.short}: ${t ? pct + '% feito' : 'sem dados'}${gap ? ', ficou conta em branco' : ''}" title="Semana ${info.num} (${info.short}): ${t ? pct + '%' : 'sem dados'}"><span class="jar${pct === 100 ? ' full' : ''}${gap ? ' gap' : ''}"><i style="height:${pct}%"></i></span><span class="w">S${info.num}</span></button>`);
+  }
+  $('#strip').innerHTML = out.join('');
+}
+
+/* ---------- painel do cliente ---------- */
+function renderDrawer(){
+  const dr = $('#drawer'), sc = $('#scrim');
+  const c = openId && clientes.find(x => x.id === openId);
+  if (!c){ dr.hidden = true; sc.hidden = true; return; }
+  const info = curInfo(), w = weekData(info.key), s = statusDe(c, w), ch = (w.checks || {})[c.id] || {};
+  const itens = itensDe(c).map(i => { const v = ch[i.id] || ''; return `<div class="dr-row"><span class="lab">${esc(i.label)}${i.extra ? '<small>só deste cliente</small>' : ''}</span><button class="tk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(i.label)}: ${tkLbl(v)}">${v ? tkTxt(v) : 'Marcar feito'}</button></div>`; }).join('');
+  let cons = '';
+  if (c.consultoria){
+    const r = reunDe(c, w), [cls, txt] = proximaAcao(r);
+    cons = `<div class="dr-sec"><h3>Consultoria</h3><p style="margin:0" class="nx ${cls}">Próximo passo: ${esc(txt)}</p>
+      <div class="trk${r.sem ? ' off' : ''}" style="flex-wrap:wrap">${STEPS.map(([k, l, sh]) => { const on = stepOn(r, k); return `<button class="${on && !r.sem ? 'on' : ''}" style="flex:1;min-width:0" data-act="step" data-c="${esc(c.id)}" data-s="${k}" aria-pressed="${on}" aria-label="${l}" ${r.sem ? 'disabled' : ''}>${sh}</button>`; }).join('')}</div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <label class="hint" for="ddt-${esc(c.id)}">Data da reunião</label>
+        <input class="dt" type="datetime-local" id="ddt-${esc(c.id)}" data-act="date" data-c="${esc(c.id)}" value="${esc(r.data || '')}" ${r.sem ? 'disabled' : ''}>
+        <button class="sw" data-act="step" data-c="${esc(c.id)}" data-s="sem" aria-pressed="${!!r.sem}"><span class="knob" aria-hidden="true"></span>Sem reunião nesta semana</button>
+      </div></div>`;
+  }
+  const nota = (w.notas || {})[c.id] || '';
+  const [, et] = ESTADO[s.estado];
+  dr.innerHTML = `<div class="dr-head"><div class="t"><span class="wkl">Semana ${info.num}, ${esc(info.short)}</span><h2 id="dr-ttl">${esc(c.nome)}</h2>
+      <div class="facts"><span><b>${et}</b></span><span><b>${s.feitos} de ${s.total}</b> itens</span>${c.consultoria ? '<span>Consultoria</span>' : ''}</div></div>
+      <button class="x" data-close aria-label="Fechar">✕</button></div>
+    <div class="dr-body">
+      ${c.bpo || c.obs ? `<div class="dr-sec"><dl class="info">${c.bpo ? `<dt>Contato no BPO</dt><dd>${esc(c.bpo)}</dd>` : ''}${c.obs ? `<dt>Observações</dt><dd>${esc(c.obs)}</dd>` : ''}</dl></div>` : ''}
+      <div class="dr-sec"><h3>Checklist da semana</h3>${itens ? `<div class="dr-list">${itens}</div>` : '<p class="muted" style="margin:0">Sem tarefas na rotina.</p>'}</div>
+      ${cons}
+      <div class="dr-sec"><h3><label for="note-${esc(c.id)}">${c.consultoria ? 'Resumo da reunião e o que foi feito' : 'O que foi feito nesta semana'}</label></h3>
+        <textarea class="note" id="note-${esc(c.id)}" data-act="note" data-c="${esc(c.id)}" placeholder="Escreva aqui. Esse texto vai junto no retorno ao BPO.">${esc(nota)}</textarea></div>
+      <div class="dr-sec"><h3>Como o retorno vai ficar</h3><pre class="msg">${esc(textoBPO(c.id))}</pre></div>
+    </div>
+    <div class="dr-foot"><button class="btn primary" data-act="copy" data-c="${esc(c.id)}">Copiar retorno para o BPO</button></div>`;
+  dr.hidden = false; sc.hidden = false;
+}
+function abrir(id){ openId = id; render(); const b = $('#drawer [data-close]'); if (b) b.focus(); }
+function fechar(){ const id = openId; openId = null; render(); const b = document.querySelector(`[data-open="${CSS.escape(id || '')}"]`); if (b) b.focus(); }
+
+/* ---------- render: clientes ---------- */
+function renderClientes(){
+  const ativos = clientes.filter(c => !c.arquivado).sort(byName);
+  const arq = clientes.filter(c => c.arquivado).sort(byName);
+  $('#cli-count').textContent = ativos.length ? plural(ativos.length, 'conta', 'contas') : '';
+  const tbl = (arr, arquivado) => !arr.length ? `<p class="muted" style="margin:0">${arquivado ? '' : 'Nenhum cliente ativo. Use o formulário acima.'}</p>` :
+    `<table class="tbl"><thead><tr><th>Cliente</th><th>Tipo</th><th>Contato no BPO</th><th>Extras</th><th></th></tr></thead><tbody>` +
+    arr.map(c => `<tr>
+      <td><span class="nm">${esc(c.nome)}</span>${c.obs ? `<div class="hint">${esc(c.obs)}</div>` : ''}</td>
+      <td>${c.consultoria ? '<span class="kind c">Consultoria</span>' : '<span class="kind muted">Só rotina</span>'}</td>
+      <td>${c.bpo ? esc(c.bpo) : '<span class="muted">Não informado</span>'}</td>
+      <td class="tnum">${(c.extras||[]).filter(Boolean).length || '<span class="muted">0</span>'}</td>
+      <td><div class="acts">
+        ${arquivado ? '' : `<button class="btn sm" data-cact="edit" data-c="${esc(c.id)}">Editar</button>`}
+        <button class="btn sm plain" data-cact="${arquivado ? 'unarch' : 'arch'}" data-c="${esc(c.id)}">${arquivado ? 'Reativar' : 'Arquivar'}</button>
+        <button class="btn sm danger${armed === 'del:' + c.id ? ' armed' : ''}" data-cact="del" data-c="${esc(c.id)}">${armed === 'del:' + c.id ? 'Confirmar exclusão' : 'Excluir'}</button>
+      </div></td></tr>`).join('') + `</tbody></table>`;
+  $('#cli-tbl').innerHTML = loadedCli ? tbl(ativos, false) : '<p class="muted" style="margin:0">Carregando…</p>';
+  $('#arq-wrap').hidden = !arq.length;
+  $('#arq-sum').textContent = `Arquivados (${arq.length})`;
+  $('#arq-tbl').innerHTML = tbl(arq, true);
+}
+function fillForm(c){
+  editId = c ? c.id : null;
+  $('#c-nome').value = c ? c.nome || '' : '';
+  $('#c-bpo').value = c ? c.bpo || '' : '';
+  $('#c-cons').checked = c ? !!c.consultoria : false;
+  $('#c-extras').value = c ? (c.extras || []).join('\n') : '';
+  $('#c-obs').value = c ? c.obs || '' : '';
+  $('#form-ttl').textContent = c ? `Editar ${c.nome}` : 'Novo cliente';
+  $('#c-save').textContent = c ? 'Salvar alterações' : 'Cadastrar cliente';
+  $('#c-cancel').hidden = !c;
+}
+
+/* ---------- render: rotina ---------- */
+function renderRotina(){
+  const el = $('#r-list');
+  if (rotinaExists === null){ el.innerHTML = '<span class="muted">Carregando…</span>'; return; }
+  if (!rotina.length){
+    el.innerHTML = `<div class="empty"><b>Nenhuma tarefa na rotina</b><span>Comece com a rotina sugerida e ajuste depois.</span><button class="btn primary" data-ract="padrao">Usar a rotina sugerida</button></div>`;
+    return;
+  }
+  el.innerHTML = rotina.map((r, n) => `<div class="r-item">
+    <span class="idx">${n + 1}</span>
+    <input type="text" id="rot-${esc(r.id)}" data-rid="${esc(r.id)}" value="${esc(r.label)}" aria-label="Nome da tarefa ${n + 1}">
+    <button class="btn sm plain" data-ract="up" data-rid="${esc(r.id)}" aria-label="Subir" ${n === 0 ? 'disabled' : ''}>Subir</button>
+    <button class="btn sm plain" data-ract="down" data-rid="${esc(r.id)}" aria-label="Descer" ${n === rotina.length - 1 ? 'disabled' : ''}>Descer</button>
+    <button class="btn sm danger${armed === 'rot:' + r.id ? ' armed' : ''}" data-ract="del" data-rid="${esc(r.id)}">${armed === 'rot:' + r.id ? 'Confirmar' : 'Remover'}</button>
+  </div>`).join('');
+}
+function saveRotina(itens){
+  if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
+  rotina = itens; rotinaExists = true; render();
+  db.doc('config/rotina').set({ itens }).catch(e => { console.error(e); toast(erroMsg(e)); });
+}
+const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+/* ---------- render geral (preserva foco) ---------- */
+function render(){
+  const a = document.activeElement;
+  const keep = a && a.id && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') ? { id: a.id, v: a.value, s: a.selectionStart, e: a.selectionEnd } : null;
+  const view = currentView();
+  if (view === 'semana') renderSemana();
+  if (view === 'clientes') renderClientes();
+  if (view === 'rotina') renderRotina();
+  renderDrawer();
+  if (keep){
+    const n = document.getElementById(keep.id);
+    if (n && n !== a){ n.value = keep.v; n.focus(); try { n.setSelectionRange(keep.s, keep.e); } catch(_){} }
+  }
+}
+function currentView(){ const h = location.hash.replace('#',''); return ['semana','clientes','rotina'].includes(h) ? h : 'semana'; }
+function showView(){
+  const v = currentView();
+  if (v !== 'semana') openId = null;
+  ['semana','clientes','rotina'].forEach(k => {
+    const sec = $('#v-' + k); sec.hidden = k !== v; if (k === v) sec.style.display = 'flex';
+    $('#hd-' + k).hidden = k !== v;
+    $('#tab-' + k).setAttribute('aria-selected', String(k === v));
+  });
+  render();
+}
+
+/* ---------- eventos ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.view; }));
+window.addEventListener('hashchange', showView);
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g){ location.hash = g.dataset.go; return; }
+  const gr = e.target.closest('[data-grp]'); if (gr){ collapsed[gr.dataset.grp] = !collapsed[gr.dataset.grp]; store.set('rc-collapsed', collapsed); render(); return; }
+  const o = e.target.closest('[data-open]'); if (o){ abrir(o.dataset.open); return; }
+  if (e.target.closest('[data-close]') || e.target.id === 'scrim'){ fechar(); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (act === 'cycle') cycleCheck(b.dataset.c, b.dataset.i);
+  else if (act === 'step') toggleStep(b.dataset.c, b.dataset.s);
+  else if (act === 'copy') copiar(b.dataset.c);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (!$('#overlay').hidden) $('#overlay').hidden = true; else if (openId) fechar(); } });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.act === 'date') patchWeek({ reun: { [t.dataset.c]: { data: t.value, marcada: !!t.value } } });
+});
+const noteTimers = {};
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.dataset || t.dataset.act !== 'note') return;
+  const cid = t.dataset.c;
+  clearTimeout(noteTimers[cid]);
+  noteTimers[cid] = setTimeout(() => { delete noteTimers[cid]; patchWeek({ notas: { [cid]: t.value } }); }, 900);
+});
+document.addEventListener('focusout', e => {
+  const t = e.target; if (!t.dataset || t.dataset.act !== 'note' || !noteTimers[t.dataset.c]) return;
+  clearTimeout(noteTimers[t.dataset.c]); delete noteTimers[t.dataset.c];
+  patchWeek({ notas: { [t.dataset.c]: t.value } });
+});
+
+$('#prev').onclick = () => { monday = addDays(monday, -7); render(); };
+$('#next').onclick = () => { monday = addDays(monday, 7); render(); };
+$('#today').onclick = () => { monday = mondayOf(new Date()); render(); };
+$('#strip').addEventListener('click', e => { const b = e.target.closest('[data-wk]'); if (b){ monday = new Date(Number(b.dataset.wk)); render(); } });
+$('#filtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b){ filtro = b.dataset.f; render(); } });
+$('#busca').addEventListener('input', e => { busca = e.target.value; render(); });
+
+function textoBPO(cid){
+  const c = clientes.find(x => x.id === cid); if (!c) return '';
+  const info = curInfo(), w = weekData(info.key), ch = (w.checks || {})[cid] || {};
+  const L = [`*${c.nome}*`, `Retorno da semana ${info.num} (${info.short})`, ''];
+  itensDe(c).forEach(i => { const v = ch[i.id]; L.push((v === 'ok' ? '✅ ' : v === 'na' ? '➖ ' : '⏳ ') + i.label + (v === 'na' ? ' (não se aplica)' : v === 'ok' ? '' : ' (pendente)')); });
+  if (c.consultoria){
+    const r = reunDe(c, w);
+    L.push('');
+    if (r.sem) L.push('Reunião: sem reunião nesta semana');
+    else {
+      L.push('Reunião: ' + (r.feita ? 'realizada' : stepOn(r, 'marcada') ? 'marcada' : 'ainda não marcada') + (r.data ? ` (${fmtData(r.data)})` : ''));
+      L.push('Relatório no CRM: ' + (r.crm ? 'enviado' : 'pendente'));
+    }
+  }
+  const nota = ((w.notas || {})[cid] || '').trim();
+  if (nota){ L.push('', 'O que foi feito:', nota); }
+  L.push('', 'Monvatti');
+  return L.join('\n');
+}
+function copiar(cid){
+  const t = document.getElementById('note-' + cid);
+  if (t && noteTimers[cid]){ clearTimeout(noteTimers[cid]); delete noteTimers[cid]; patchWeek({ notas: { [cid]: t.value } }); }
+  const txt = textoBPO(cid);
+  const falha = () => { $('#ov-txt').value = txt; $('#overlay').hidden = false; const o = $('#ov-txt'); o.focus(); o.select(); };
+  try { navigator.clipboard.writeText(txt).then(() => toast('Retorno copiado. Cole no WhatsApp ou no e-mail do BPO.'), falha); }
+  catch(_){ falha(); }
+}
+$('#ov-close').onclick = () => { $('#overlay').hidden = true; };
+$('#overlay').addEventListener('click', e => { if (e.target.id === 'overlay') $('#overlay').hidden = true; });
+
+function arm(key){ armed = key; clearTimeout(armedT); armedT = setTimeout(() => { armed = null; render(); }, 4000); render(); }
+
+/* clientes */
+$('#f-cli').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
+  const nome = $('#c-nome').value.trim(); if (!nome){ $('#c-nome').focus(); return; }
+  const body = {
+    nome, bpo: $('#c-bpo').value.trim(), consultoria: $('#c-cons').checked,
+    extras: $('#c-extras').value.split('\n').map(s => s.trim()).filter(Boolean),
+    obs: $('#c-obs').value.trim()
+  };
+  const btn = $('#c-save'); btn.disabled = true;
+  try {
+    if (editId){ await db.doc('clientes/' + editId).update(body); toast('Cliente atualizado.'); }
+    else { await db.collection('clientes').add({ ...body, arquivado:false, criado: weekInfo(addDays(mondayOf(new Date()), -7)).end.toISOString() }); toast(`${nome} cadastrado. Já aparece no quadro desta semana.`); }
+    fillForm(null);
+  } catch(err){ console.error(err); toast(erroMsg(err)); }
+  btn.disabled = false;
+});
+$('#c-cancel').onclick = () => fillForm(null);
+$('#v-clientes').addEventListener('click', async e => {
+  const b = e.target.closest('[data-cact]'); if (!b) return;
+  const id = b.dataset.c, c = clientes.find(x => x.id === id); if (!c) return;
+  const act = b.dataset.cact;
+  if (act === 'edit'){ fillForm(c); $('#c-nome').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
+  try {
+    if (act === 'arch'){ await db.doc('clientes/' + id).update({ arquivado:true }); toast(`${c.nome} arquivado. O histórico continua guardado.`); }
+    if (act === 'unarch'){ await db.doc('clientes/' + id).update({ arquivado:false }); toast(`${c.nome} reativado.`); }
+    if (act === 'del'){
+      if (armed !== 'del:' + id){ arm('del:' + id); return; }
+      armed = null; await db.doc('clientes/' + id).delete(); if (editId === id) fillForm(null); toast(`${c.nome} excluído.`);
+    }
+  } catch(err){ console.error(err); toast(erroMsg(err)); }
+});
+
+/* rotina */
+$('#f-rot').addEventListener('submit', e => {
+  e.preventDefault();
+  const l = $('#r-novo').value.trim(); if (!l) return;
+  saveRotina(rotina.concat([{ id: newId(), label: l }])); $('#r-novo').value = '';
+  toast('Tarefa adicionada para todos os clientes.');
+});
+$('#r-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-ract]'); if (!b) return;
+  const act = b.dataset.ract, id = b.dataset.rid;
+  if (act === 'padrao'){
+    saveRotina(['Cadastrar tarefa','Verificar ADS','Verificar anúncios','Verificar promoções'].map(l => ({ id: newId() + slug(l).slice(0,4), label: l })));
+    return;
+  }
+  const i = rotina.findIndex(r => r.id === id); if (i < 0) return;
+  const arr = rotina.map(r => ({ ...r }));
+  if (act === 'up' && i > 0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; saveRotina(arr); }
+  if (act === 'down' && i < arr.length - 1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; saveRotina(arr); }
+  if (act === 'del'){
+    if (armed !== 'rot:' + id){ arm('rot:' + id); return; }
+    armed = null; arr.splice(i, 1); saveRotina(arr); toast('Tarefa removida da rotina.');
+  }
+});
+$('#r-list').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset.rid) return;
+  const l = t.value.trim(); const arr = rotina.map(r => ({ ...r }));
+  const it = arr.find(r => r.id === t.dataset.rid); if (!it) return;
+  if (!l){ t.value = it.label; return; }
+  if (l !== it.label){ it.label = l; saveRotina(arr); toast('Tarefa renomeada.'); }
+});
+
+/* ---------- conexão com os dados ---------- */
+showView();
+(async () => {
+  const loadT = setTimeout(() => { if (!loadedCli) banner('Ainda não foi possível carregar seus dados. A página continua tentando; confira a conexão.'); }, 10000);
+  const C = window.claude;
+  db = C ? await C.use('db') : null;
+  if (!db){
+    clearTimeout(loadT); loadedCli = true; rotinaExists = false;
+    banner('Os dados deste painel ficam salvos na sua conta Claude. Abra o link com o login do claude.ai para usar.');
+    render(); return;
+  }
+  try {
+    const user = await C.use('user');
+    if (user && (await user.can('data.write')) === false){ canWrite = false; banner('Você tem acesso só para leitura neste painel.'); }
+  } catch(_){}
+  const onErr = e => { console.error(e); clearTimeout(loadT); loadedCli = true; if (rotinaExists === null) rotinaExists = false; banner('A conexão com os dados caiu. Recarregue a página para voltar a sincronizar.'); render(); };
+
+  db.collection('clientes').onSnapshot(s => {
+    clientes = s.docs.map(d => ({ id: d.id, ...clone(d.data()) }));
+    loadedCli = true;
+    if (!s.metadata.fromCache){ clearTimeout(loadT); if (!$('#banner').hidden && canWrite) banner(null); }
+    render();
+  }, onErr);
+  db.doc('config/rotina').onSnapshot(s => {
+    rotinaExists = s.exists;
+    rotina = s.exists ? clone(s.data()).itens || [] : [];
+    render();
+  }, onErr);
+  db.collection('semanas').orderBy('semana', 'desc').limit(60).onSnapshot(s => {
+    const next = {}; const ids = new Set();
+    s.docs.forEach(d => { next[d.id] = clone(d.data()); ids.add(d.id); });
+    for (const k in weeks) if (!next[k]) next[k] = weeks[k];
+    weeks = next; ids.forEach(k => serverWeeks.add(k));
+    render();
+  }, onErr);
+})();
+})();
+</script>
+
+</html>
