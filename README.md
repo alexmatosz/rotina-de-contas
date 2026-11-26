@@ -8,17 +8,23 @@ Painel semanal para consultores de e-commerce acompanharem a carteira de cliente
 
 ## O problema
 
-Toda semana, cada cliente precisa receber a mesma rotina: cadastrar tarefa, verificar ADS, verificar anúncios e verificar promoções. Nos clientes de consultoria há ainda o ciclo da reunião, em quatro etapas: marcar, fazer, subir o relatório no CRM e dar retorno ao BPO.
+A carteira tem dois tipos de cliente:
+
+- **BPO:** a Monvatti executa tudo na conta.
+- **Consultoria:** a gente orienta e o cliente executa.
+
+Cada tipo tem a sua rotina semanal, com tarefas como cadastrar tarefa, verificar ADS, verificar anúncios e verificar promoções. Na consultoria há ainda o ciclo da reunião, em quatro etapas: marcar, fazer, subir o relatório no CRM e dar retorno ao cliente.
 
 Com muitas contas, uma planilha ou uma lista de tarefas solta não mostra o que ficou para trás. Este painel mostra.
 
 ## O que ele faz
 
+- **BPO e consultoria separados.** Cada tipo tem um selo próprio, uma seção própria no quadro e uma rotina própria.
 - **Quadro da semana.** Cada cliente é uma linha e cada tarefa é uma coluna. Um clique marca a tarefa como feita, e um segundo clique marca como "não se aplica". O quadro vai se enchendo de azul conforme a semana anda.
 - **Placar.** O topo resume a semana em uma frase, por exemplo "3 de 8 contas estão em dia. 2 contas ainda não foram tocadas". Ao lado aparecem as últimas seis semanas; as que fecharam com conta em branco ficam marcadas.
 - **Consultorias.** As quatro etapas da reunião aparecem numa trilha, junto com a data e o próximo passo.
-- **Retorno ao BPO.** O painel de cada cliente guarda as anotações da semana e gera o texto do retorno pronto para colar no WhatsApp.
-- **Cadastro.** Permite incluir clientes e tarefas extras por cliente, além de editar a rotina, arquivar clientes e navegar pelo histórico semana a semana.
+- **Retorno ao cliente.** O painel de cada cliente guarda as anotações da semana e gera o texto do retorno pronto para colar no WhatsApp.
+- **Cadastro.** Registra o tipo de atendimento, o responsável, os canais de venda, o ERP (Bling, Tray, Magazord, Olist) e o DRE (Mercado Turbo, Gestor Seller). Também permite incluir tarefas extras por cliente, além de editar a rotina, arquivar clientes e navegar pelo histórico semana a semana.
 
 ## Como foi feito
 

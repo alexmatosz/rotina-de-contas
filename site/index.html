@@ -271,6 +271,35 @@ td.sem{padding:0 14px}
 .tbl .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .kind{font-size:.84rem;font-weight:500}
 .kind.c{color:var(--blue-text)}
+
+/* selos: BPO = a Monvatti executa (azul cheio). Consultoria = o cliente executa com orientação (contorno). */
+.selo{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:4px;font-family:var(--f-body);font-size:.76rem;font-weight:600;letter-spacing:0;white-space:nowrap;vertical-align:middle;flex:0 0 auto}
+.selo.bpo{background:var(--blue);color:#fff}
+.selo.cons{box-shadow:inset 0 0 0 1.5px var(--blue-text);color:var(--blue-text)}
+.dr-head .selo.cons{box-shadow:inset 0 0 0 1.5px #fff;color:#fff}
+.g-head .g-sub{color:var(--muted);font-size:.9rem}
+.sub-h{font-family:var(--f-body);font-size:.9rem;font-weight:600;color:var(--muted);margin:6px 0 -2px;letter-spacing:0}
+
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tipo{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line-strong);cursor:pointer}
+.tipo input{position:absolute;opacity:0;pointer-events:none}
+.tipo span.d{font-size:.86rem;color:var(--muted)}
+.tipo:hover{box-shadow:inset 0 0 0 1px var(--blue)}
+.tipo:has(input:checked){box-shadow:inset 0 0 0 2px var(--blue);background:var(--row-hover)}
+.tipo:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+fieldset.grp{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;min-width:0}
+fieldset.grp legend{font-size:.86rem;font-weight:500;padding:0;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line-strong);cursor:pointer;font-size:.88rem;font-weight:500;color:var(--muted)}
+.opt input{width:16px;height:16px;accent-color:var(--blue);margin:0}
+.opt:has(input:checked){box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--fg)}
+.opt:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.sys{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field select{border:0;box-shadow:inset 0 0 0 1px var(--line-strong);background:var(--surface);border-radius:6px;padding:10px 12px;width:100%;font:inherit;color:inherit}
+.field select:focus{box-shadow:inset 0 0 0 2px var(--blue);outline:0}
+.tags{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.86rem}
+.r-panels{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media (max-width:820px){ .tipos,.sys,.r-panels{grid-template-columns:1fr} }
 .r-list{display:flex;flex-direction:column;gap:8px}
 .r-item{display:flex;gap:8px;align-items:center}
 .r-item .idx{color:var(--muted);width:20px;text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}
@@ -332,7 +361,7 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
     </div>
 
     <div class="page-title" id="hd-clientes" hidden><h1>Clientes</h1><p>Cadastre as contas que você acompanha. Cada uma vira uma linha do quadro da semana.</p></div>
-    <div class="page-title" id="hd-rotina" hidden><h1>Rotina semanal</h1><p>As tarefas que você faz toda semana em todas as contas. Cada uma vira uma coluna do quadro.</p></div>
+    <div class="page-title" id="hd-rotina" hidden><h1>Rotina semanal</h1><p>BPO e consultoria têm rotinas separadas. Cada tarefa vira uma coluna no quadro do seu tipo.</p></div>
   </div>
 </header>
 
@@ -346,21 +375,21 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
       <input class="search" id="busca" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente">
     </div>
 
-    <div class="group">
-      <div class="g-head"><button class="g-toggle" data-grp="rotina" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Checklist da semana</button><span class="cnt" id="cnt-rot"></span><span class="how">Clique para marcar feito. Clique de novo para "não se aplica".</span></div>
-      <div id="t-rotina"><div class="empty"><b>Carregando suas contas…</b></div></div>
+    <div class="group" id="g-bpo">
+      <div class="g-head"><button class="g-toggle" data-grp="bpo" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Clientes <span class="selo bpo">BPO</span></button><span class="cnt" id="cnt-bpo"></span><span class="how">A Monvatti executa tudo na conta.</span></div>
+      <div id="t-bpo"><div class="empty"><b>Carregando suas contas…</b></div></div>
     </div>
 
     <div class="group" id="g-cons">
-      <div class="g-head"><button class="g-toggle" data-grp="cons" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Consultorias</button><span class="cnt" id="cnt-cons"></span><span class="how">Marcar a reunião, fazer, subir o relatório no CRM e dar retorno ao BPO.</span></div>
-      <div id="t-cons"></div>
+      <div class="g-head"><button class="g-toggle" data-grp="cons" aria-expanded="true"><span class="chev" aria-hidden="true"></span>Clientes <span class="selo cons">Consultoria</span></button><span class="cnt" id="cnt-cons"></span><span class="how">A gente orienta e o cliente executa.</span></div>
+      <div id="t-cons" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
 
     <p class="key">
       <span><i style="background:var(--blue)"></i>Feito</span>
       <span><i style="background:var(--na-bg)"></i>Não se aplica</span>
       <span><i style="box-shadow:inset 0 0 0 1px var(--line-strong)"></i>Pendente</span>
-      <span>Clique no nome do cliente para anotar o que foi feito e copiar o retorno ao BPO.</span>
+      <span>Clique para marcar feito e de novo para "não se aplica". Clique no nome do cliente para anotar e copiar o retorno.</span>
     </p>
   </section>
 
@@ -369,11 +398,23 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
     <div class="panel">
       <div class="panel-head"><h2 id="form-ttl">Novo cliente</h2></div>
       <form class="form" id="f-cli" autocomplete="off">
-        <div class="field"><label for="c-nome">Nome do cliente ou da conta</label><input type="text" id="c-nome" required placeholder="Ex.: Loja do João no Mercado Livre"></div>
-        <div class="field"><label for="c-bpo">Contato no BPO</label><input type="text" id="c-bpo" placeholder="Quem recebe o retorno"></div>
-        <div class="field full"><label class="check"><input type="checkbox" id="c-cons"> É consultoria: tem reunião, relatório no CRM e retorno ao BPO</label></div>
-        <div class="field"><label for="c-extras">Tarefas extras só deste cliente</label><textarea id="c-extras" placeholder="Uma por linha. Ex.: Conferir estoque Full"></textarea><span class="hint">Entram junto com as tarefas da rotina, que valem para todos.</span></div>
-        <div class="field"><label for="c-obs">Observações</label><textarea id="c-obs" placeholder="Marketplaces, acessos, particularidades"></textarea></div>
+        <fieldset class="grp full"><legend>Tipo de atendimento</legend>
+          <div class="tipos">
+            <label class="tipo"><input type="radio" name="c-tipo" value="bpo" checked><span><span class="selo bpo">BPO</span></span><span class="d">A Monvatti executa tudo na conta.</span></label>
+            <label class="tipo"><input type="radio" name="c-tipo" value="cons"><span><span class="selo cons">Consultoria</span></span><span class="d">A gente orienta e o cliente executa. Tem reunião e relatório no CRM.</span></label>
+          </div>
+        </fieldset>
+        <div class="field"><label for="c-nome">Nome do cliente ou da conta</label><input type="text" id="c-nome" required placeholder="Ex.: Loja do João"></div>
+        <div class="field"><label for="c-contato">Responsável no cliente</label><input type="text" id="c-contato" placeholder="Quem recebe o retorno da semana"></div>
+        <fieldset class="grp full"><legend>Canais de venda</legend>
+          <div class="opts" id="c-canais"></div>
+        </fieldset>
+        <div class="sys full">
+          <div class="field"><label for="c-erp">ERP</label><select id="c-erp"></select></div>
+          <div class="field"><label for="c-dre">DRE</label><select id="c-dre"></select></div>
+        </div>
+        <div class="field"><label for="c-extras">Tarefas extras só deste cliente</label><textarea id="c-extras" placeholder="Uma por linha. Ex.: Conferir estoque Full"></textarea><span class="hint">Entram junto com a rotina do tipo de atendimento.</span></div>
+        <div class="field"><label for="c-obs">Observações</label><textarea id="c-obs" placeholder="Acessos, particularidades"></textarea></div>
         <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn primary" type="submit" id="c-save">Cadastrar cliente</button>
           <button class="btn plain" type="button" id="c-cancel" hidden>Cancelar edição</button>
@@ -381,20 +422,39 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
       </form>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>Clientes ativos</h2><span class="muted tnum" id="cli-count"></span></div>
-      <div class="tbl-wrap" id="cli-tbl"></div>
-      <details id="arq-wrap" hidden><summary id="arq-sum">Arquivados</summary><div class="tbl-wrap" id="arq-tbl" style="margin-top:10px"></div></details>
+      <div class="panel-head"><h2>Clientes <span class="selo bpo">BPO</span></h2><span class="muted tnum" id="cli-count-bpo"></span></div>
+      <div class="tbl-wrap" id="cli-tbl-bpo"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Clientes <span class="selo cons">Consultoria</span></h2><span class="muted tnum" id="cli-count-cons"></span></div>
+      <div class="tbl-wrap" id="cli-tbl-cons"></div>
+    </div>
+    <div class="panel" id="arq-wrap" hidden>
+      <details><summary id="arq-sum">Arquivados</summary><div class="tbl-wrap" id="arq-tbl" style="margin-top:10px"></div></details>
     </div>
   </section>
 
   <!-- ROTINA -->
   <section id="v-rotina" hidden style="flex-direction:column;gap:24px">
-    <div class="panel">
-      <div class="r-list" id="r-list"></div>
-      <form class="addline" id="f-rot" autocomplete="off">
-        <input type="text" id="r-novo" placeholder="Nova tarefa, ex.: Responder perguntas" aria-label="Nova tarefa da rotina">
-        <button class="btn primary" type="submit">Adicionar tarefa</button>
-      </form>
+    <div class="r-panels">
+      <div class="panel" data-rt="bpo">
+        <div class="panel-head"><h2>Rotina <span class="selo bpo">BPO</span></h2></div>
+        <p class="hint" style="margin:0">O que a Monvatti faz toda semana nas contas BPO.</p>
+        <div class="r-list" id="r-list-bpo"></div>
+        <form class="addline" data-rt="bpo" autocomplete="off">
+          <input type="text" id="r-novo-bpo" placeholder="Nova tarefa" aria-label="Nova tarefa da rotina BPO">
+          <button class="btn primary" type="submit">Adicionar</button>
+        </form>
+      </div>
+      <div class="panel" data-rt="cons">
+        <div class="panel-head"><h2>Rotina <span class="selo cons">Consultoria</span></h2></div>
+        <p class="hint" style="margin:0">O que você confere toda semana nas contas de consultoria. A reunião já entra separada.</p>
+        <div class="r-list" id="r-list-cons"></div>
+        <form class="addline" data-rt="cons" autocomplete="off">
+          <input type="text" id="r-novo-cons" placeholder="Nova tarefa" aria-label="Nova tarefa da rotina da consultoria">
+          <button class="btn primary" type="submit">Adicionar</button>
+        </form>
+      </div>
     </div>
   </section>
 </main>
@@ -405,7 +465,7 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="overlay" class="overlay" hidden>
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="ov-ttl">
-    <h3 id="ov-ttl">Retorno para o BPO</h3>
+    <h3 id="ov-ttl">Retorno para o cliente</h3>
     <p class="muted" style="margin:0">A cópia automática não funcionou aqui. O texto já está selecionado, é só usar Ctrl+C.</p>
     <textarea id="ov-txt" readonly></textarea>
     <div style="display:flex;justify-content:flex-end"><button class="btn" id="ov-close">Fechar</button></div>
@@ -419,7 +479,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const clone = o => JSON.parse(JSON.stringify(o || {}));
 const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const MESL = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const STEPS = [['marcada','Reunião marcada','Marcada'],['feita','Reunião feita','Feita'],['crm','Relatório no CRM','Relatório CRM'],['bpo','Retorno ao BPO','Retorno BPO']];
+const STEPS = [['marcada','Reunião marcada','Marcada'],['feita','Reunião feita','Feita'],['crm','Relatório no CRM','Relatório CRM'],['bpo','Retorno ao cliente','Retorno']];
 
 function deepMerge(t, s){ for (const k in s){ const v = s[k]; if (v && typeof v === 'object' && !Array.isArray(v)){ if (!t[k] || typeof t[k] !== 'object') t[k] = {}; deepMerge(t[k], v); } else t[k] = v; } return t; }
 function mondayOf(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
@@ -458,7 +518,7 @@ const store = {
 
 /* ---------- estado ---------- */
 let db = null, canWrite = true;
-let clientes = [], rotina = [], rotinaExists = null;
+let clientes = [], rotina = { bpo:[], cons:[] }, rotinaExists = null;
 let weeks = {}, serverWeeks = new Set();
 let monday = mondayOf(new Date());
 let filtro = 'todos', busca = '';
@@ -480,7 +540,15 @@ function extrasDe(c){
     return { id, label: l, extra: true };
   });
 }
-const itensDe = c => rotina.map(i => ({ id: i.id, label: i.label })).concat(extrasDe(c));
+const tipoDe = c => c.tipo === 'cons' || c.tipo === 'bpo' ? c.tipo : (c.consultoria ? 'cons' : 'bpo');
+const isCons = c => tipoDe(c) === 'cons';
+const contatoDe = c => ('contato' in c ? c.contato : c.bpo) || '';
+const rotinaDe = t => rotina[t] || [];
+const SELO = { bpo:'<span class="selo bpo">BPO</span>', cons:'<span class="selo cons">Consultoria</span>' };
+const CANAIS = ['Mercado Livre','Shopee','Amazon','Magalu','Shein','TikTok Shop','Loja própria'];
+const ERPS = ['Bling','Tray','Magazord','Olist'];
+const DRES = ['Mercado Turbo','Gestor Seller','Nenhum'];
+const itensDe = c => rotinaDe(tipoDe(c)).map(i => ({ id: i.id, label: i.label })).concat(extrasDe(c));
 const reunDe = (c, w) => (w.reun || {})[c.id] || {};
 const stepOn = (r, k) => k === 'marcada' ? !!(r.marcada || r.data) : !!r[k];
 
@@ -492,7 +560,7 @@ function statusRotina(c, w){
 function statusDe(c, w){
   let { feitos, total } = statusRotina(c, w);
   let tocou = feitos > 0, reunAberta = false;
-  if (c.consultoria){
+  if (isCons(c)){
     const r = reunDe(c, w);
     if (r.sem){ total++; feitos++; tocou = true; }
     else { total += 4; STEPS.forEach(([k]) => { if (stepOn(r, k)){ feitos++; tocou = true; } }); reunAberta = !(r.feita && r.crm && r.bpo); }
@@ -505,7 +573,7 @@ function proximaAcao(r){
   if (!stepOn(r, 'marcada')) return ['bad', 'Marcar a reunião'];
   if (!r.feita) return ['blue', r.data ? `Reunião ${fmtCurta(r.data)}` : 'Fazer a reunião'];
   if (!r.crm) return ['warn', 'Subir o relatório no CRM'];
-  if (!r.bpo) return ['warn', 'Dar retorno ao BPO'];
+  if (!r.bpo) return ['warn', 'Dar retorno ao cliente'];
   return ['ok', 'Tudo feito'];
 }
 const ESTADO = { ok:['ok','Em dia'], and:['and','Em andamento'], branco:['bad','Em branco'], vazio:['na','Sem tarefas'] };
@@ -582,72 +650,77 @@ function renderSemana(){
     return true;
   });
 
-  const tR = $('#t-rotina'), tC = $('#t-cons');
-  ['rotina','cons'].forEach(g => document.querySelector(`[data-grp="${g}"]`).setAttribute('aria-expanded', String(!collapsed[g])));
+  ['bpo','cons'].forEach(g => document.querySelector(`[data-grp="${g}"]`).setAttribute('aria-expanded', String(!collapsed[g])));
+  const tB = $('#t-bpo'), tC = $('#t-cons');
   $('#g-cons').hidden = false;
-  if (!loadedCli){ tR.innerHTML = `<div class="empty"><b>Carregando suas contas…</b></div>`; tC.innerHTML = ''; return; }
+  if (!loadedCli){ tB.innerHTML = `<div class="empty"><b>Carregando suas contas…</b></div>`; tC.innerHTML = ''; return; }
   if (!lista.length){
-    tR.innerHTML = `<div class="empty"><b>Nenhum cliente cadastrado ainda</b><span>Cadastre as contas que você acompanha e cada uma vira uma linha deste quadro.</span><button class="btn primary" data-go="clientes">Cadastrar o primeiro cliente</button></div>`;
-    $('#g-cons').hidden = true; $('#cnt-rot').textContent = ''; return;
+    tB.innerHTML = `<div class="empty"><b>Nenhum cliente cadastrado ainda</b><span>Cadastre as contas que você acompanha e cada uma vira uma linha deste quadro.</span><button class="btn primary" data-go="clientes">Cadastrar o primeiro cliente</button></div>`;
+    $('#g-cons').hidden = true; $('#cnt-bpo').textContent = ''; return;
   }
 
-  /* checklist */
+  ['bpo','cons'].forEach(tipo => {
+    const el = tipo === 'bpo' ? tB : tC;
+    const todos = lista.filter(c => tipoDe(c) === tipo), vt = vis.filter(c => tipoDe(c) === tipo);
+    $('#cnt-' + tipo).textContent = todos.length ? plural(todos.length, 'conta', 'contas') : '';
+    if (collapsed[tipo]){ el.innerHTML = ''; return; }
+    if (!todos.length){
+      el.innerHTML = `<div class="empty"><span>Nenhum cliente ${tipo === 'bpo' ? 'BPO' : 'de consultoria'} cadastrado. Escolha o tipo de atendimento no cadastro do cliente.</span><button class="btn" data-go="clientes">Abrir clientes</button></div>`;
+      return;
+    }
+    if (!vt.length){ el.innerHTML = `<div class="empty"><span>Nenhuma conta neste filtro.</span></div>`; return; }
+    let h = '';
+    if (tipo === 'cons') h += `<h3 class="sub-h">Tarefas da semana</h3>`;
+    h += tabelaChecklist(vt, rotinaDe(tipo), w, st, tipo);
+    if (tipo === 'cons') h += `<h3 class="sub-h">Reuniões</h3>` + tabelaReunioes(vt, w);
+    el.innerHTML = h;
+  });
+}
+
+function tabelaChecklist(vis, rot, w, st, tipo){
   const anyExtras = vis.some(c => extrasDe(c).length);
-  $('#cnt-rot').textContent = plural(vis.length, 'conta', 'contas');
-  if (collapsed.rotina) tR.innerHTML = '';
-  else if (!rotina.length && !anyExtras){
-    tR.innerHTML = `<div class="empty"><b>A rotina está vazia</b><span>Defina as tarefas que você faz toda semana em todas as contas.</span><button class="btn primary" data-go="rotina">Montar a rotina</button></div>`;
-  } else if (!vis.length){
-    tR.innerHTML = `<div class="empty"><b>Nenhuma conta neste filtro</b></div>`;
-  } else {
-    const col = rotina.map(i => { let ok = 0, na = 0; vis.forEach(c => { const v = ((w.checks||{})[c.id]||{})[i.id]; if (v === 'ok') ok++; else if (v === 'na') na++; }); return { ok, na }; });
-    let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Situação</th>`;
-    rotina.forEach((i, n) => { const d = col[n].ok + col[n].na; h += `<th scope="col">${esc(i.label)}<span class="of${d === vis.length ? ' all' : ''}">${d} de ${vis.length}</span></th>`; });
-    if (anyExtras) h += `<th scope="col" class="l" style="padding-left:12px">Extras do cliente</th>`;
-    h += `<th scope="col" class="l" style="padding-left:18px">Progresso</th></tr></thead><tbody>`;
-    let tOk = 0, tNa = 0, tTot = 0; const sc = { ok:0, and:0, branco:0, vazio:0 };
-    vis.forEach(c => {
-      const s = st.get(c.id), sr = statusRotina(c, w), ch = (w.checks || {})[c.id] || {};
-      tOk += sr.ok; tNa += sr.na; tTot += sr.total; sc[s.estado]++;
-      const temNota = !!((w.notas || {})[c.id] || '').trim();
-      const [ec, et] = ESTADO[s.estado];
-      const subs = [c.consultoria ? '<span class="c">Consultoria</span>' : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
-      h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao BPO"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
-      h += `<td class="state"><span class="state-l ${ec}">${et}</span></td>`;
-      rotina.forEach(i => { const v = ch[i.id] || ''; h += `<td class="cell"><button class="tk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(c.nome)}, ${esc(i.label)}: ${tkLbl(v)}">${tkTxt(v)}</button></td>`; });
-      if (anyExtras) h += `<td class="extras">` + (extrasDe(c).map(i => { const v = ch[i.id] || ''; return `<button class="xk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(i.label)}: ${tkLbl(v)}">${esc(i.label)}</button>`; }).join('') || '<span class="muted">Nenhuma</span>') + `</td>`;
-      const pr = sr.total ? Math.round(sr.feitos / sr.total * 100) : 0;
-      h += `<td class="prog"><div class="pw">${linha([['ok', sr.ok], ['na', sr.na]], sr.total)}<span>${pr}%</span></div></td></tr>`;
-    });
-    h += `<tr class="foot"><th class="name" scope="row">Total das ${vis.length} contas</th><td class="state">${linha([['ok', sc.ok], ['and', sc.and], ['bad', sc.branco]], vis.length)}</td>`;
-    col.forEach(cs => { h += `<td class="cell">${linha([['ok', cs.ok], ['na', cs.na]], vis.length)}</td>`; });
-    if (anyExtras) h += `<td></td>`;
-    h += `<td class="prog"><div class="pw">${linha([['ok', tOk], ['na', tNa]], tTot)}<span>${tTot ? Math.round((tOk + tNa) / tTot * 100) : 0}%</span></div></td></tr>`;
-    tR.innerHTML = h + `</tbody></table></div>`;
-  }
+  if (!rot.length && !anyExtras)
+    return `<div class="empty"><b>A rotina ${tipo === 'bpo' ? 'BPO' : 'da consultoria'} está vazia</b><span>Coloque as tarefas que você faz toda semana nessas contas.</span><button class="btn primary" data-go="rotina">Montar a rotina</button></div>`;
+  const col = rot.map(i => { let ok = 0, na = 0; vis.forEach(c => { const v = ((w.checks||{})[c.id]||{})[i.id]; if (v === 'ok') ok++; else if (v === 'na') na++; }); return { ok, na }; });
+  let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Situação</th>`;
+  rot.forEach((i, n) => { const d = col[n].ok + col[n].na; h += `<th scope="col">${esc(i.label)}<span class="of${d === vis.length ? ' all' : ''}">${d} de ${vis.length}</span></th>`; });
+  if (anyExtras) h += `<th scope="col" class="l" style="padding-left:12px">Extras do cliente</th>`;
+  h += `<th scope="col" class="l" style="padding-left:18px">Progresso</th></tr></thead><tbody>`;
+  let tOk = 0, tNa = 0, tTot = 0; const sc = { ok:0, and:0, branco:0, vazio:0 };
+  vis.forEach(c => {
+    const s = st.get(c.id), sr = statusRotina(c, w), ch = (w.checks || {})[c.id] || {};
+    tOk += sr.ok; tNa += sr.na; tTot += sr.total; sc[s.estado]++;
+    const temNota = !!((w.notas || {})[c.id] || '').trim();
+    const [ec, et] = ESTADO[s.estado];
+    const subs = [c.erp ? `<span>${esc(c.erp)}</span>` : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
+    h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao cliente"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
+    h += `<td class="state"><span class="state-l ${ec}">${et}</span></td>`;
+    rot.forEach(i => { const v = ch[i.id] || ''; h += `<td class="cell"><button class="tk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(c.nome)}, ${esc(i.label)}: ${tkLbl(v)}">${tkTxt(v)}</button></td>`; });
+    if (anyExtras) h += `<td class="extras">` + (extrasDe(c).map(i => { const v = ch[i.id] || ''; return `<button class="xk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(i.label)}: ${tkLbl(v)}">${esc(i.label)}</button>`; }).join('') || '<span class="muted">Nenhuma</span>') + `</td>`;
+    const pr = sr.total ? Math.round(sr.feitos / sr.total * 100) : 0;
+    h += `<td class="prog"><div class="pw">${linha([['ok', sr.ok], ['na', sr.na]], sr.total)}<span>${pr}%</span></div></td></tr>`;
+  });
+  h += `<tr class="foot"><th class="name" scope="row">Total das ${vis.length} contas</th><td class="state">${linha([['ok', sc.ok], ['and', sc.and], ['bad', sc.branco]], vis.length)}</td>`;
+  col.forEach(cs => { h += `<td class="cell">${linha([['ok', cs.ok], ['na', cs.na]], vis.length)}</td>`; });
+  if (anyExtras) h += `<td></td>`;
+  h += `<td class="prog"><div class="pw">${linha([['ok', tOk], ['na', tNa]], tTot)}<span>${tTot ? Math.round((tOk + tNa) / tTot * 100) : 0}%</span></div></td></tr>`;
+  return h + `</tbody></table></div>`;
+}
 
-  /* consultorias */
-  const cons = vis.filter(c => c.consultoria), consTodos = lista.filter(c => c.consultoria);
-  $('#cnt-cons').textContent = consTodos.length ? plural(consTodos.length, 'cliente', 'clientes') : '';
-  if (collapsed.cons) tC.innerHTML = '';
-  else if (!consTodos.length){
-    tC.innerHTML = `<div class="empty"><span>Nenhum cliente está marcado como consultoria. Marque essa opção no cadastro do cliente.</span><button class="btn" data-go="clientes">Abrir clientes</button></div>`;
-  } else if (!cons.length){
-    tC.innerHTML = `<div class="empty"><span>Nenhuma consultoria neste filtro.</span></div>`;
-  } else {
-    let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Próximo passo</th><th scope="col" class="l" style="padding-left:12px">Data da reunião</th><th scope="col" class="l" style="padding-left:12px">Etapas</th><th scope="col" class="l" style="padding-left:14px">Esta semana</th></tr></thead><tbody>`;
-    cons.forEach(c => {
-      const r = reunDe(c, w), [cls, txt] = proximaAcao(r);
-      const temNota = !!((w.notas || {})[c.id] || '').trim();
-      const subs = [c.bpo ? `<span>BPO: ${esc(c.bpo)}</span>` : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
-      h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao BPO"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
-      h += `<td class="next"><span class="nx ${cls}">${esc(txt)}</span></td>`;
-      h += `<td class="when"><input class="dt" type="datetime-local" id="dt-${esc(c.id)}" data-act="date" data-c="${esc(c.id)}" value="${esc(r.data || '')}" aria-label="Data da reunião de ${esc(c.nome)}" ${r.sem ? 'disabled' : ''}></td>`;
-      h += `<td class="track"><div class="trk${r.sem ? ' off' : ''}">` + STEPS.map(([k, l, s]) => { const on = stepOn(r, k); return `<button class="${on && !r.sem ? 'on' : ''}" data-act="step" data-c="${esc(c.id)}" data-s="${k}" aria-pressed="${on}" aria-label="${esc(c.nome)}: ${l}" ${r.sem ? 'disabled' : ''}>${s}</button>`; }).join('') + `</div></td>`;
-      h += `<td class="sem"><button class="sw" data-act="step" data-c="${esc(c.id)}" data-s="sem" aria-pressed="${!!r.sem}"><span class="knob" aria-hidden="true"></span>Sem reunião</button></td></tr>`;
-    });
-    tC.innerHTML = h + `</tbody></table></div>`;
-  }
+function tabelaReunioes(cons, w){
+  let h = `<div class="board"><table class="sheet"><thead><tr><th class="name l" scope="col">Cliente</th><th scope="col" class="l" style="padding-left:16px">Próximo passo</th><th scope="col" class="l" style="padding-left:12px">Data da reunião</th><th scope="col" class="l" style="padding-left:12px">Etapas</th><th scope="col" class="l" style="padding-left:14px">Esta semana</th></tr></thead><tbody>`;
+  cons.forEach(c => {
+    const r = reunDe(c, w), [cls, txt] = proximaAcao(r);
+    const temNota = !!((w.notas || {})[c.id] || '').trim();
+    const ct = contatoDe(c);
+    const subs = [ct ? `<span>${esc(ct)}</span>` : '', temNota ? '<span class="n">Com anotação</span>' : ''].filter(Boolean).join('');
+    h += `<tr><th class="name" scope="row"><button data-open="${esc(c.id)}" title="Abrir anotações e retorno ao cliente"><span class="nm">${esc(c.nome)}</span>${subs ? `<span class="sub">${subs}</span>` : ''}</button></th>`;
+    h += `<td class="next"><span class="nx ${cls}">${esc(txt)}</span></td>`;
+    h += `<td class="when"><input class="dt" type="datetime-local" id="dt-${esc(c.id)}" data-act="date" data-c="${esc(c.id)}" value="${esc(r.data || '')}" aria-label="Data da reunião de ${esc(c.nome)}" ${r.sem ? 'disabled' : ''}></td>`;
+    h += `<td class="track"><div class="trk${r.sem ? ' off' : ''}">` + STEPS.map(([k, l, s]) => { const on = stepOn(r, k); return `<button class="${on && !r.sem ? 'on' : ''}" data-act="step" data-c="${esc(c.id)}" data-s="${k}" aria-pressed="${on}" aria-label="${esc(c.nome)}: ${l}" ${r.sem ? 'disabled' : ''}>${s}</button>`; }).join('') + `</div></td>`;
+    h += `<td class="sem"><button class="sw" data-act="step" data-c="${esc(c.id)}" data-s="sem" aria-pressed="${!!r.sem}"><span class="knob" aria-hidden="true"></span>Sem reunião</button></td></tr>`;
+  });
+  return h + `</tbody></table></div>`;
 }
 
 function renderStrip(){
@@ -672,9 +745,10 @@ function renderDrawer(){
   const info = curInfo(), w = weekData(info.key), s = statusDe(c, w), ch = (w.checks || {})[c.id] || {};
   const itens = itensDe(c).map(i => { const v = ch[i.id] || ''; return `<div class="dr-row"><span class="lab">${esc(i.label)}${i.extra ? '<small>só deste cliente</small>' : ''}</span><button class="tk ${tkCls(v)}" data-act="cycle" data-c="${esc(c.id)}" data-i="${esc(i.id)}" aria-label="${esc(i.label)}: ${tkLbl(v)}">${v ? tkTxt(v) : 'Marcar feito'}</button></div>`; }).join('');
   let cons = '';
-  if (c.consultoria){
+  const cs = isCons(c), ct = contatoDe(c);
+  if (cs){
     const r = reunDe(c, w), [cls, txt] = proximaAcao(r);
-    cons = `<div class="dr-sec"><h3>Consultoria</h3><p style="margin:0" class="nx ${cls}">Próximo passo: ${esc(txt)}</p>
+    cons = `<div class="dr-sec"><h3>Reunião da semana</h3><p style="margin:0" class="nx ${cls}">Próximo passo: ${esc(txt)}</p>
       <div class="trk${r.sem ? ' off' : ''}" style="flex-wrap:wrap">${STEPS.map(([k, l, sh]) => { const on = stepOn(r, k); return `<button class="${on && !r.sem ? 'on' : ''}" style="flex:1;min-width:0" data-act="step" data-c="${esc(c.id)}" data-s="${k}" aria-pressed="${on}" aria-label="${l}" ${r.sem ? 'disabled' : ''}>${sh}</button>`; }).join('')}</div>
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
         <label class="hint" for="ddt-${esc(c.id)}">Data da reunião</label>
@@ -685,17 +759,24 @@ function renderDrawer(){
   const nota = (w.notas || {})[c.id] || '';
   const [, et] = ESTADO[s.estado];
   dr.innerHTML = `<div class="dr-head"><div class="t"><span class="wkl">Semana ${info.num}, ${esc(info.short)}</span><h2 id="dr-ttl">${esc(c.nome)}</h2>
-      <div class="facts"><span><b>${et}</b></span><span><b>${s.feitos} de ${s.total}</b> itens</span>${c.consultoria ? '<span>Consultoria</span>' : ''}</div></div>
+      <div class="facts">${SELO[tipoDe(c)]}<span><b>${et}</b></span><span><b>${s.feitos} de ${s.total}</b> itens</span></div></div>
       <button class="x" data-close aria-label="Fechar">✕</button></div>
     <div class="dr-body">
-      ${c.bpo || c.obs ? `<div class="dr-sec"><dl class="info">${c.bpo ? `<dt>Contato no BPO</dt><dd>${esc(c.bpo)}</dd>` : ''}${c.obs ? `<dt>Observações</dt><dd>${esc(c.obs)}</dd>` : ''}</dl></div>` : ''}
-      <div class="dr-sec"><h3>Checklist da semana</h3>${itens ? `<div class="dr-list">${itens}</div>` : '<p class="muted" style="margin:0">Sem tarefas na rotina.</p>'}</div>
+      <div class="dr-sec"><dl class="info">
+        <dt>Atendimento</dt><dd>${cs ? 'Consultoria: a gente orienta e o cliente executa' : 'BPO: a Monvatti executa'}</dd>
+        ${ct ? `<dt>Responsável</dt><dd>${esc(ct)}</dd>` : ''}
+        ${(c.canais || []).length ? `<dt>Canais</dt><dd>${esc(c.canais.join(', '))}</dd>` : ''}
+        ${c.erp ? `<dt>ERP</dt><dd>${esc(c.erp)}</dd>` : ''}
+        ${c.dre ? `<dt>DRE</dt><dd>${esc(c.dre)}</dd>` : ''}
+        ${c.obs ? `<dt>Observações</dt><dd>${esc(c.obs)}</dd>` : ''}
+      </dl></div>
+      <div class="dr-sec"><h3>Tarefas da semana</h3>${itens ? `<div class="dr-list">${itens}</div>` : '<p class="muted" style="margin:0">Sem tarefas na rotina.</p>'}</div>
       ${cons}
-      <div class="dr-sec"><h3><label for="note-${esc(c.id)}">${c.consultoria ? 'Resumo da reunião e o que foi feito' : 'O que foi feito nesta semana'}</label></h3>
-        <textarea class="note" id="note-${esc(c.id)}" data-act="note" data-c="${esc(c.id)}" placeholder="Escreva aqui. Esse texto vai junto no retorno ao BPO.">${esc(nota)}</textarea></div>
-      <div class="dr-sec"><h3>Como o retorno vai ficar</h3><pre class="msg">${esc(textoBPO(c.id))}</pre></div>
+      <div class="dr-sec"><h3><label for="note-${esc(c.id)}">${cs ? 'Resumo da reunião e o que o cliente precisa fazer' : 'O que a Monvatti fez nesta semana'}</label></h3>
+        <textarea class="note" id="note-${esc(c.id)}" data-act="note" data-c="${esc(c.id)}" placeholder="Escreva aqui. Esse texto vai junto no retorno ao cliente.">${esc(nota)}</textarea></div>
+      <div class="dr-sec"><h3>Como o retorno vai ficar</h3><pre class="msg">${esc(textoRetorno(c.id))}</pre></div>
     </div>
-    <div class="dr-foot"><button class="btn primary" data-act="copy" data-c="${esc(c.id)}">Copiar retorno para o BPO</button></div>`;
+    <div class="dr-foot"><button class="btn primary" data-act="copy" data-c="${esc(c.id)}">Copiar retorno para o cliente</button></div>`;
   dr.hidden = false; sc.hidden = false;
 }
 function abrir(id){ openId = id; render(); const b = $('#drawer [data-close]'); if (b) b.focus(); }
@@ -705,29 +786,49 @@ function fechar(){ const id = openId; openId = null; render(); const b = documen
 function renderClientes(){
   const ativos = clientes.filter(c => !c.arquivado).sort(byName);
   const arq = clientes.filter(c => c.arquivado).sort(byName);
-  $('#cli-count').textContent = ativos.length ? plural(ativos.length, 'conta', 'contas') : '';
-  const tbl = (arr, arquivado) => !arr.length ? `<p class="muted" style="margin:0">${arquivado ? '' : 'Nenhum cliente ativo. Use o formulário acima.'}</p>` :
-    `<table class="tbl"><thead><tr><th>Cliente</th><th>Tipo</th><th>Contato no BPO</th><th>Extras</th><th></th></tr></thead><tbody>` +
-    arr.map(c => `<tr>
-      <td><span class="nm">${esc(c.nome)}</span>${c.obs ? `<div class="hint">${esc(c.obs)}</div>` : ''}</td>
-      <td>${c.consultoria ? '<span class="kind c">Consultoria</span>' : '<span class="kind muted">Só rotina</span>'}</td>
-      <td>${c.bpo ? esc(c.bpo) : '<span class="muted">Não informado</span>'}</td>
-      <td class="tnum">${(c.extras||[]).filter(Boolean).length || '<span class="muted">0</span>'}</td>
+  const tbl = (arr, arquivado, vazio) => !arr.length ? `<p class="muted" style="margin:0">${vazio}</p>` :
+    `<table class="tbl"><thead><tr><th>Cliente</th>${arquivado ? '<th>Tipo</th>' : ''}<th>Responsável</th><th>Canais</th><th>ERP</th><th>DRE</th><th></th></tr></thead><tbody>` +
+    arr.map(c => { const ct = contatoDe(c); return `<tr>
+      <td><span class="nm">${esc(c.nome)}</span>${c.obs ? `<div class="hint">${esc(c.obs)}</div>` : ''}${(c.extras||[]).filter(Boolean).length ? `<div class="hint">${plural(c.extras.filter(Boolean).length, 'tarefa extra', 'tarefas extras')}</div>` : ''}</td>
+      ${arquivado ? `<td>${SELO[tipoDe(c)]}</td>` : ''}
+      <td>${ct ? esc(ct) : '<span class="muted">Não informado</span>'}</td>
+      <td>${(c.canais || []).length ? `<div class="tags">${c.canais.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '<span class="muted">Nenhum</span>'}</td>
+      <td>${c.erp ? esc(c.erp) : '<span class="muted">Nenhum</span>'}</td>
+      <td>${c.dre ? esc(c.dre) : '<span class="muted">Não informado</span>'}</td>
       <td><div class="acts">
         ${arquivado ? '' : `<button class="btn sm" data-cact="edit" data-c="${esc(c.id)}">Editar</button>`}
         <button class="btn sm plain" data-cact="${arquivado ? 'unarch' : 'arch'}" data-c="${esc(c.id)}">${arquivado ? 'Reativar' : 'Arquivar'}</button>
         <button class="btn sm danger${armed === 'del:' + c.id ? ' armed' : ''}" data-cact="del" data-c="${esc(c.id)}">${armed === 'del:' + c.id ? 'Confirmar exclusão' : 'Excluir'}</button>
-      </div></td></tr>`).join('') + `</tbody></table>`;
-  $('#cli-tbl').innerHTML = loadedCli ? tbl(ativos, false) : '<p class="muted" style="margin:0">Carregando…</p>';
+      </div></td></tr>`; }).join('') + `</tbody></table>`;
+  ['bpo','cons'].forEach(t => {
+    const arr = ativos.filter(c => tipoDe(c) === t);
+    $('#cli-count-' + t).textContent = arr.length ? plural(arr.length, 'conta', 'contas') : '';
+    $('#cli-tbl-' + t).innerHTML = loadedCli ? tbl(arr, false, t === 'bpo' ? 'Nenhum cliente BPO. Use o formulário acima.' : 'Nenhum cliente de consultoria. Use o formulário acima.') : '<p class="muted" style="margin:0">Carregando…</p>';
+  });
   $('#arq-wrap').hidden = !arq.length;
   $('#arq-sum').textContent = `Arquivados (${arq.length})`;
-  $('#arq-tbl').innerHTML = tbl(arq, true);
+  $('#arq-tbl').innerHTML = tbl(arq, true, '');
+}
+function opcoes(sel, lista, vazio){
+  sel.innerHTML = `<option value="">${vazio}</option>` + lista.map(x => `<option>${esc(x)}</option>`).join('');
+}
+opcoes($('#c-erp'), ERPS, 'Escolha o ERP');
+opcoes($('#c-dre'), DRES, 'Escolha o DRE');
+$('#c-canais').innerHTML = CANAIS.map(x => `<label class="opt"><input type="checkbox" value="${esc(x)}">${esc(x)}</label>`).join('');
+function setSel(sel, v){
+  if (v && ![...sel.options].some(o => o.value === v)){ const o = document.createElement('option'); o.textContent = v; sel.appendChild(o); }
+  sel.value = v || '';
 }
 function fillForm(c){
   editId = c ? c.id : null;
   $('#c-nome').value = c ? c.nome || '' : '';
-  $('#c-bpo').value = c ? c.bpo || '' : '';
-  $('#c-cons').checked = c ? !!c.consultoria : false;
+  $('#c-contato').value = c ? contatoDe(c) : '';
+  const t = c ? tipoDe(c) : 'bpo';
+  document.querySelectorAll('input[name="c-tipo"]').forEach(r => { r.checked = r.value === t; });
+  const can = c ? c.canais || [] : [];
+  document.querySelectorAll('#c-canais input').forEach(i => { i.checked = can.includes(i.value); });
+  setSel($('#c-erp'), c ? c.erp : '');
+  setSel($('#c-dre'), c ? c.dre : '');
   $('#c-extras').value = c ? (c.extras || []).join('\n') : '';
   $('#c-obs').value = c ? c.obs || '' : '';
   $('#form-ttl').textContent = c ? `Editar ${c.nome}` : 'Novo cliente';
@@ -737,24 +838,23 @@ function fillForm(c){
 
 /* ---------- render: rotina ---------- */
 function renderRotina(){
-  const el = $('#r-list');
-  if (rotinaExists === null){ el.innerHTML = '<span class="muted">Carregando…</span>'; return; }
-  if (!rotina.length){
-    el.innerHTML = `<div class="empty"><b>Nenhuma tarefa na rotina</b><span>Comece com a rotina sugerida e ajuste depois.</span><button class="btn primary" data-ract="padrao">Usar a rotina sugerida</button></div>`;
-    return;
-  }
-  el.innerHTML = rotina.map((r, n) => `<div class="r-item">
-    <span class="idx">${n + 1}</span>
-    <input type="text" id="rot-${esc(r.id)}" data-rid="${esc(r.id)}" value="${esc(r.label)}" aria-label="Nome da tarefa ${n + 1}">
-    <button class="btn sm plain" data-ract="up" data-rid="${esc(r.id)}" aria-label="Subir" ${n === 0 ? 'disabled' : ''}>Subir</button>
-    <button class="btn sm plain" data-ract="down" data-rid="${esc(r.id)}" aria-label="Descer" ${n === rotina.length - 1 ? 'disabled' : ''}>Descer</button>
-    <button class="btn sm danger${armed === 'rot:' + r.id ? ' armed' : ''}" data-ract="del" data-rid="${esc(r.id)}">${armed === 'rot:' + r.id ? 'Confirmar' : 'Remover'}</button>
-  </div>`).join('');
+  ['bpo','cons'].forEach(t => {
+    const el = $('#r-list-' + t), rot = rotinaDe(t);
+    if (rotinaExists === null){ el.innerHTML = '<span class="muted">Carregando…</span>'; return; }
+    if (!rot.length){ el.innerHTML = `<p class="muted" style="margin:0">Nenhuma tarefa ainda. Escreva a primeira abaixo.</p>`; return; }
+    el.innerHTML = rot.map((r, n) => `<div class="r-item">
+      <span class="idx">${n + 1}</span>
+      <input type="text" id="rot-${t}-${esc(r.id)}" data-rt="${t}" data-rid="${esc(r.id)}" value="${esc(r.label)}" aria-label="Nome da tarefa ${n + 1}">
+      <button class="btn sm plain" data-ract="up" data-rt="${t}" data-rid="${esc(r.id)}" aria-label="Subir" ${n === 0 ? 'disabled' : ''}>Subir</button>
+      <button class="btn sm plain" data-ract="down" data-rt="${t}" data-rid="${esc(r.id)}" aria-label="Descer" ${n === rot.length - 1 ? 'disabled' : ''}>Descer</button>
+      <button class="btn sm danger${armed === 'rot:' + t + r.id ? ' armed' : ''}" data-ract="del" data-rt="${t}" data-rid="${esc(r.id)}">${armed === 'rot:' + t + r.id ? 'Confirmar' : 'Remover'}</button>
+    </div>`).join('');
+  });
 }
-function saveRotina(itens){
+function saveRotina(t, itens){
   if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
-  rotina = itens; rotinaExists = true; render();
-  db.doc('config/rotina').set({ itens }).catch(e => { console.error(e); toast(erroMsg(e)); });
+  rotina = { ...rotina, [t]: itens }; rotinaExists = true; render();
+  db.doc('config/rotina').set({ bpo: rotina.bpo, cons: rotina.cons }).catch(e => { console.error(e); toast(erroMsg(e)); });
 }
 const newId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
@@ -823,31 +923,31 @@ $('#strip').addEventListener('click', e => { const b = e.target.closest('[data-w
 $('#filtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b){ filtro = b.dataset.f; render(); } });
 $('#busca').addEventListener('input', e => { busca = e.target.value; render(); });
 
-function textoBPO(cid){
+function textoRetorno(cid){
   const c = clientes.find(x => x.id === cid); if (!c) return '';
   const info = curInfo(), w = weekData(info.key), ch = (w.checks || {})[cid] || {};
-  const L = [`*${c.nome}*`, `Retorno da semana ${info.num} (${info.short})`, ''];
+  const cs = isCons(c);
+  const L = [`*${c.nome}*`, `${cs ? 'Retorno da consultoria' : 'Relatório da semana'}, semana ${info.num} (${info.short})`, ''];
   itensDe(c).forEach(i => { const v = ch[i.id]; L.push((v === 'ok' ? '✅ ' : v === 'na' ? '➖ ' : '⏳ ') + i.label + (v === 'na' ? ' (não se aplica)' : v === 'ok' ? '' : ' (pendente)')); });
-  if (c.consultoria){
+  if (cs){
     const r = reunDe(c, w);
     L.push('');
     if (r.sem) L.push('Reunião: sem reunião nesta semana');
     else {
       L.push('Reunião: ' + (r.feita ? 'realizada' : stepOn(r, 'marcada') ? 'marcada' : 'ainda não marcada') + (r.data ? ` (${fmtData(r.data)})` : ''));
-      L.push('Relatório no CRM: ' + (r.crm ? 'enviado' : 'pendente'));
     }
   }
   const nota = ((w.notas || {})[cid] || '').trim();
-  if (nota){ L.push('', 'O que foi feito:', nota); }
+  if (nota){ L.push('', cs ? 'Resumo e próximos passos:' : 'O que fizemos:', nota); }
   L.push('', 'Monvatti');
   return L.join('\n');
 }
 function copiar(cid){
   const t = document.getElementById('note-' + cid);
   if (t && noteTimers[cid]){ clearTimeout(noteTimers[cid]); delete noteTimers[cid]; patchWeek({ notas: { [cid]: t.value } }); }
-  const txt = textoBPO(cid);
+  const txt = textoRetorno(cid);
   const falha = () => { $('#ov-txt').value = txt; $('#overlay').hidden = false; const o = $('#ov-txt'); o.focus(); o.select(); };
-  try { navigator.clipboard.writeText(txt).then(() => toast('Retorno copiado. Cole no WhatsApp ou no e-mail do BPO.'), falha); }
+  try { navigator.clipboard.writeText(txt).then(() => toast('Retorno copiado. Cole no WhatsApp ou no e-mail do cliente.'), falha); }
   catch(_){ falha(); }
 }
 $('#ov-close').onclick = () => { $('#overlay').hidden = true; };
@@ -860,8 +960,11 @@ $('#f-cli').addEventListener('submit', async e => {
   e.preventDefault();
   if (!db || !canWrite){ toast('Este painel está em modo somente leitura.'); return; }
   const nome = $('#c-nome').value.trim(); if (!nome){ $('#c-nome').focus(); return; }
+  const tipo = (document.querySelector('input[name="c-tipo"]:checked') || {}).value || 'bpo';
   const body = {
-    nome, bpo: $('#c-bpo').value.trim(), consultoria: $('#c-cons').checked,
+    nome, tipo, consultoria: tipo === 'cons', contato: $('#c-contato').value.trim(),
+    canais: [...document.querySelectorAll('#c-canais input:checked')].map(i => i.value),
+    erp: $('#c-erp').value, dre: $('#c-dre').value,
     extras: $('#c-extras').value.split('\n').map(s => s.trim()).filter(Boolean),
     obs: $('#c-obs').value.trim()
   };
@@ -891,34 +994,32 @@ $('#v-clientes').addEventListener('click', async e => {
 });
 
 /* rotina */
-$('#f-rot').addEventListener('submit', e => {
+document.querySelectorAll('form.addline[data-rt]').forEach(f => f.addEventListener('submit', e => {
   e.preventDefault();
-  const l = $('#r-novo').value.trim(); if (!l) return;
-  saveRotina(rotina.concat([{ id: newId(), label: l }])); $('#r-novo').value = '';
-  toast('Tarefa adicionada para todos os clientes.');
-});
-$('#r-list').addEventListener('click', e => {
+  const t = f.dataset.rt, inp = $('#r-novo-' + t);
+  const l = inp.value.trim(); if (!l) return;
+  saveRotina(t, rotinaDe(t).concat([{ id: newId(), label: l }])); inp.value = '';
+  toast(`Tarefa adicionada para os clientes ${t === 'bpo' ? 'BPO' : 'de consultoria'}.`);
+}));
+$('#v-rotina').addEventListener('click', e => {
   const b = e.target.closest('[data-ract]'); if (!b) return;
-  const act = b.dataset.ract, id = b.dataset.rid;
-  if (act === 'padrao'){
-    saveRotina(['Cadastrar tarefa','Verificar ADS','Verificar anúncios','Verificar promoções'].map(l => ({ id: newId() + slug(l).slice(0,4), label: l })));
-    return;
-  }
-  const i = rotina.findIndex(r => r.id === id); if (i < 0) return;
-  const arr = rotina.map(r => ({ ...r }));
-  if (act === 'up' && i > 0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; saveRotina(arr); }
-  if (act === 'down' && i < arr.length - 1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; saveRotina(arr); }
+  const act = b.dataset.ract, id = b.dataset.rid, t = b.dataset.rt;
+  const rot = rotinaDe(t);
+  const i = rot.findIndex(r => r.id === id); if (i < 0) return;
+  const arr = rot.map(r => ({ ...r }));
+  if (act === 'up' && i > 0){ [arr[i-1], arr[i]] = [arr[i], arr[i-1]]; saveRotina(t, arr); }
+  if (act === 'down' && i < arr.length - 1){ [arr[i+1], arr[i]] = [arr[i], arr[i+1]]; saveRotina(t, arr); }
   if (act === 'del'){
-    if (armed !== 'rot:' + id){ arm('rot:' + id); return; }
-    armed = null; arr.splice(i, 1); saveRotina(arr); toast('Tarefa removida da rotina.');
+    if (armed !== 'rot:' + t + id){ arm('rot:' + t + id); return; }
+    armed = null; arr.splice(i, 1); saveRotina(t, arr); toast('Tarefa removida da rotina.');
   }
 });
-$('#r-list').addEventListener('change', e => {
-  const t = e.target; if (!t.dataset.rid) return;
-  const l = t.value.trim(); const arr = rotina.map(r => ({ ...r }));
-  const it = arr.find(r => r.id === t.dataset.rid); if (!it) return;
-  if (!l){ t.value = it.label; return; }
-  if (l !== it.label){ it.label = l; saveRotina(arr); toast('Tarefa renomeada.'); }
+$('#v-rotina').addEventListener('change', e => {
+  const tg = e.target; if (!tg.dataset.rid || !tg.dataset.rt) return;
+  const t = tg.dataset.rt, l = tg.value.trim(); const arr = rotinaDe(t).map(r => ({ ...r }));
+  const it = arr.find(r => r.id === tg.dataset.rid); if (!it) return;
+  if (!l){ tg.value = it.label; return; }
+  if (l !== it.label){ it.label = l; saveRotina(t, arr); toast('Tarefa renomeada.'); }
 });
 
 /* ---------- conexão com os dados ---------- */
@@ -946,7 +1047,9 @@ showView();
   }, onErr);
   db.doc('config/rotina').onSnapshot(s => {
     rotinaExists = s.exists;
-    rotina = s.exists ? clone(s.data()).itens || [] : [];
+    const d = s.exists ? clone(s.data()) : {};
+    const leg = Array.isArray(d.itens) ? d.itens : [];
+    rotina = { bpo: Array.isArray(d.bpo) ? d.bpo : leg, cons: Array.isArray(d.cons) ? d.cons : leg };
     render();
   }, onErr);
   db.collection('semanas').orderBy('semana', 'desc').limit(60).onSnapshot(s => {

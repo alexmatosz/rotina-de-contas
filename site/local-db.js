@@ -7,7 +7,7 @@
 (function () {
   if (window.claude) return;
 
-  const KEY = 'rc-demo-db-v1';
+  const KEY = 'rc-demo-db-v2';
   const clone = v => JSON.parse(JSON.stringify(v));
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
   function merge(t, s) {
@@ -34,29 +34,38 @@
     const criado = new Date(addDays(mon, -60)).toISOString();
     const R = ['cad', 'ads', 'anu', 'pro'];
     const docs = {
-      'config/rotina': { itens: [
-        { id: 'cad', label: 'Cadastrar tarefa' },
-        { id: 'ads', label: 'Verificar ADS' },
-        { id: 'anu', label: 'Verificar anúncios' },
-        { id: 'pro', label: 'Verificar promoções' }
-      ] }
+      'config/rotina': {
+        bpo: [
+          { id: 'cad', label: 'Cadastrar tarefa' },
+          { id: 'ads', label: 'Verificar ADS' },
+          { id: 'anu', label: 'Verificar anúncios' },
+          { id: 'pro', label: 'Verificar promoções' }
+        ],
+        cons: [
+          { id: 'ori', label: 'Enviar orientações' },
+          { id: 'apl', label: 'Conferir se aplicou' },
+          { id: 'ads', label: 'Verificar ADS' }
+        ]
+      }
     };
     const cli = [
-      ['c1', 'Casa Aurora Utilidades', 'Marina (BPO)', true, [], 'Foco em Mercado Livre e Shopee.'],
-      ['c2', 'Ferragens Ponto Forte', 'Rafael (BPO)', false, ['Conferir estoque Full'], ''],
-      ['c3', 'Bella Pele Cosméticos', 'Marina (BPO)', true, [], 'Reunião quinzenal com a dona.'],
-      ['c4', 'Pet Vila Nova', 'Juliana (BPO)', false, [], ''],
-      ['c5', 'Moda Ribeira', 'Rafael (BPO)', false, ['Responder perguntas pendentes'], 'Coleção nova em dezembro.'],
-      ['c6', 'Tech Lar Eletrônicos', 'Juliana (BPO)', true, [], ''],
-      ['c7', 'Doce Trigo Empório', 'Marina (BPO)', false, [], ''],
-      ['c8', 'Atelier Linha Fina', 'Rafael (BPO)', false, [], '']
+      ['c1', 'Casa Aurora Utilidades', 'Marina', true, [], 'Reunião toda terça.', ['Mercado Livre', 'Shopee'], 'Bling', 'Mercado Turbo'],
+      ['c2', 'Ferragens Ponto Forte', 'Rafael', false, ['Conferir estoque Full'], '', ['Mercado Livre', 'Amazon'], 'Olist', 'Gestor Seller'],
+      ['c3', 'Bella Pele Cosméticos', 'Carla', true, [], 'Reunião quinzenal com a dona.', ['Shopee', 'TikTok Shop', 'Loja própria'], 'Tray', 'Nenhum'],
+      ['c4', 'Pet Vila Nova', 'Juliana', false, [], '', ['Mercado Livre', 'Magalu'], 'Bling', 'Mercado Turbo'],
+      ['c5', 'Moda Ribeira', 'Pedro', false, ['Responder perguntas pendentes'], 'Coleção nova em dezembro.', ['Shein', 'Shopee'], 'Magazord', 'Gestor Seller'],
+      ['c6', 'Tech Lar Eletrônicos', 'André', true, [], '', ['Mercado Livre', 'Amazon', 'Magalu'], 'Bling', 'Gestor Seller'],
+      ['c7', 'Doce Trigo Empório', 'Lúcia', false, [], '', ['Loja própria'], 'Tray', 'Nenhum'],
+      ['c8', 'Atelier Linha Fina', 'Beatriz', false, [], '', ['Mercado Livre'], 'Olist', 'Nenhum']
     ];
-    cli.forEach(([id, nome, bpo, consultoria, extras, obs]) => {
-      docs['clientes/' + id] = { nome, bpo, consultoria, extras, obs, arquivado: false, criado };
+    cli.forEach(([id, nome, contato, cons, extras, obs, canais, erp, dre]) => {
+      docs['clientes/' + id] = { nome, tipo: cons ? 'cons' : 'bpo', consultoria: cons, contato, canais, erp, dre, extras, obs, arquivado: false, criado };
     });
 
     const all = (ids, v) => Object.fromEntries(ids.map(i => [i, v]));
-    const full = c => all(R.concat(c === 'c2' ? ['x-conferir-estoque-full'] : c === 'c5' ? ['x-responder-perguntas-pendentes'] : []), 'ok');
+    const RC = ['ori', 'apl', 'ads'];
+    const consIds = ['c1', 'c3', 'c6'];
+    const full = c => consIds.includes(c) ? all(RC, 'ok') : all(R.concat(c === 'c2' ? ['x-conferir-estoque-full'] : c === 'c5' ? ['x-responder-perguntas-pendentes'] : []), 'ok');
     const reunOk = { marcada: true, feita: true, crm: true, bpo: true };
 
     // semanas anteriores: quase tudo feito, com uma ou outra falha
@@ -78,12 +87,12 @@
     docs['semanas/' + key] = {
       semana: key,
       checks: {
-        c1: { cad: 'ok', ads: 'ok', anu: 'ok', pro: 'ok' },
+        c1: { ori: 'ok', apl: 'ok', ads: 'ok' },
         c2: { cad: 'ok', ads: 'ok', anu: 'ok', pro: 'ok', 'x-conferir-estoque-full': 'ok' },
-        c3: { cad: 'ok', ads: 'ok' },
+        c3: { ori: 'ok' },
         c4: { cad: 'ok', ads: 'ok', anu: 'ok', pro: 'na' },
         c5: { cad: 'ok', anu: 'ok' },
-        c6: { cad: 'ok' }
+        c6: {}
       },
       reun: {
         c1: { marcada: true, feita: true, crm: true, bpo: true, data: localISO(addDays(mon, 1)).slice(0, 11) + '10:00' },
@@ -91,8 +100,8 @@
         c6: {}
       },
       notas: {
-        c1: 'Ajustamos o orçamento das campanhas de ADS e ativamos a promoção relâmpago dos jogos de panela.',
-        c4: 'Anúncios revisados. Sem promoção ativa nesta semana a pedido do cliente.'
+        c1: 'Combinamos subir o orçamento de ADS dos jogos de panela e ativar a promoção relâmpago até sexta.',
+        c4: 'Revisamos os anúncios e ajustamos as campanhas de ADS. Sem promoção ativa nesta semana, a pedido do cliente.'
       }
     };
     return docs;
